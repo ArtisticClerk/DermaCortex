@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 
+from app.model_profiles import GEMINI_PROFILE, ModelProfile
 from app.schemas import (
     PossibleCondition,
     RedFlagDetected,
@@ -46,11 +47,14 @@ def _effective_score(cond: PossibleCondition) -> float:
 
 def filter_conditions_by_confidence_gap(
     conditions: list[PossibleCondition],
+    *,
+    profile: ModelProfile = GEMINI_PROFILE,
 ) -> list[PossibleCondition]:
-    """Keep 1 clear winner, add #2 only inside a 15–20% gap, and add #3 only when all 3 cluster tightly.
+    """Keep 1 clear winner, add #2 inside narrow gap, #3 only when all 3 cluster tightly.
 
-    Safety override: never silently suppress an escalation_only urgent pattern
-    (BCC-like / SCC-like / melanoma-like) scoring >= MIN_URGENT_RETENTION_SCORE.
+    Safety override (parameterized per ModelProfile): retains escalation_only urgent patterns
+    (BCC-like / SCC-like / melanoma-like) scoring >= profile.min_urgent_retention_score and
+    within profile.urgent_retention_max_gap_from_top of the lead score.
     """
     if len(conditions) <= 1:
         return conditions
@@ -62,25 +66,29 @@ def filter_conditions_by_confidence_gap(
 
     kept: list[PossibleCondition] = [ranked[0]]
     max_gap_12 = (
-        HIGH_CONFIDENCE_SECOND_MAX_GAP if s1 >= HIGH_CONFIDENCE_THRESHOLD else STANDARD_SECOND_MAX_GAP
+        profile.high_confidence_second_max_gap
+        if s1 >= profile.high_confidence_threshold
+        else profile.standard_second_max_gap
     )
-    if s2 >= MIN_SECONDARY_MATCH_SCORE and gap_12 <= max_gap_12 + 1e-9:
+    if s2 >= profile.min_secondary_match_score and gap_12 <= max_gap_12 + 1e-9:
         kept.append(ranked[1])
         if len(ranked) >= 3:
             s3 = _effective_score(ranked[2])
             if (
-                s3 >= MIN_SECONDARY_MATCH_SCORE
-                and (s1 - s3) <= THIRD_MAX_SPREAD_FROM_TOP + 1e-9
-                and (s2 - s3) <= THIRD_MAX_GAP_FROM_SECOND + 1e-9
+                s3 >= profile.min_secondary_match_score
+                and (s1 - s3) <= profile.third_max_spread_from_top + 1e-9
+                and (s2 - s3) <= profile.third_max_gap_from_second + 1e-9
             ):
                 kept.append(ranked[2])
 
     kept_ids = {c.category_id for c in kept}
     for cand in ranked[1:]:
+        cand_score = _effective_score(cand)
         if (
             cand.category_id not in kept_ids
             and _is_urgent_bucket(cand)
-            and _effective_score(cand) >= MIN_URGENT_RETENTION_SCORE
+            and cand_score >= profile.min_urgent_retention_score
+            and (s1 - cand_score) <= profile.urgent_retention_max_gap_from_top + 1e-9
         ):
             kept.append(cand)
             kept_ids.add(cand.category_id)
@@ -318,6 +326,8 @@ def enforce_conditions_and_urgency(
     red_flags: list[RedFlagDetected],
     red_flag_floor: UrgencyLevel,
     overrides: list[str],
+    *,
+    profile: ModelProfile = GEMINI_PROFILE,
 ) -> tuple[list[PossibleCondition], UrgencyLevel]:
     """Normalize labels to locked taxonomy, sanitize copy, and enforce urgency floors."""
     sanitized_conditions: list[PossibleCondition] = []
@@ -357,7 +367,9 @@ def enforce_conditions_and_urgency(
         overrides.append("fallback_other_unclear")
 
     before_filter = len(sanitized_conditions)
-    sanitized_conditions = filter_conditions_by_confidence_gap(sanitized_conditions)
+    sanitized_conditions = filter_conditions_by_confidence_gap(
+        sanitized_conditions, profile=profile
+    )
     if len(sanitized_conditions) < before_filter:
         overrides.append(f"confidence_filter:kept_{len(sanitized_conditions)}_of_{before_filter}")
 

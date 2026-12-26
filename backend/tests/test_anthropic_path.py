@@ -104,3 +104,41 @@ async def test_anthropic_adapter_sends_image_caches_system_and_computes_exact_co
     # Cost: (1000 * 4.00 + 2000 * 4.00 * 0.05 + 500 * 20.00) / 1e6 = (4000 + 400 + 10000) / 1e6 = 0.0144
     assert res.cost_override_usd is not None
     assert abs(res.cost_override_usd - 0.0144) < 1e-9
+
+
+def test_separate_model_profiles_keep_gemini_unchanged_and_reduce_anthropic_fp() -> None:
+    from app.model_profiles import ANTHROPIC_PROFILE, GEMINI_PROFILE, get_model_profile
+    from app.safety import filter_conditions_by_confidence_gap
+    from app.schemas import PossibleCondition
+    from app.vlm_adapter import build_step1_system_prompt, build_step2_system_prompt
+
+    assert get_model_profile("openai_compatible") is GEMINI_PROFILE
+    assert get_model_profile("anthropic") is ANTHROPIC_PROFILE
+
+    # Prompts are completely decoupled: Gemini never receives Anthropic's specificity addendum
+    assert "ANTHROPIC SPECIFICITY" not in build_step2_system_prompt(profile=GEMINI_PROFILE)
+    assert "ANTHROPIC SPECIFICITY" in build_step2_system_prompt(profile=ANTHROPIC_PROFILE)
+    assert "Calibration note" not in build_step1_system_prompt(profile=GEMINI_PROFILE)
+    assert "Calibration note" in build_step1_system_prompt(profile=ANTHROPIC_PROFILE)
+
+    # Weak hedging melanoma_like_lesion (0.30 behind 0.72 other_unclear):
+    # - Gemini baseline keeps it (0.30 >= 0.20) for maximum recall
+    # - Anthropic calibrated profile suppresses the weak hedge (0.30 < 0.42) to cut FPs
+    cands = [
+        PossibleCondition(
+            category_id="other_unclear",
+            confidence_tier="moderate",
+            confidence_score=0.72,
+            rationale="Symmetric uniform pigmented spot.",
+        ),
+        PossibleCondition(
+            category_id="melanoma_like_lesion",
+            confidence_tier="low",
+            confidence_score=0.30,
+            rationale="Cannot rule out from photo.",
+        ),
+    ]
+    gem_kept = filter_conditions_by_confidence_gap(cands, profile=GEMINI_PROFILE)
+    ant_kept = filter_conditions_by_confidence_gap(cands, profile=ANTHROPIC_PROFILE)
+    assert [c.category_id for c in gem_kept] == ["other_unclear", "melanoma_like_lesion"]
+    assert [c.category_id for c in ant_kept] == ["other_unclear"]

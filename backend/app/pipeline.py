@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.image_utils import PreparedImage
+from app.model_profiles import get_model_profile
 from app.safety import (
     enforce_conditions_and_urgency,
     evaluate_red_flags,
@@ -29,9 +30,9 @@ from app.schemas import (
     VisualFeatures,
 )
 from app.vlm_adapter import (
-    STEP1_SYSTEM_PROMPT,
     VLMAdapter,
     VLMProviderError,
+    build_step1_system_prompt,
     build_step2_system_prompt,
     extract_json_object,
 )
@@ -183,6 +184,7 @@ async def run_triage_pipeline(
     capped_extras = extra_images[:2]
     total_images = 1 + len(capped_extras)
     active_step1 = step1_adapter or adapter
+    step1_profile = get_model_profile(active_step1.provider_name)
     two_tier_enabled = active_step1.model_name != adapter.model_name and bool(
         settings.vlm_step1_model or settings.anthropic_step1_model
     )
@@ -206,7 +208,7 @@ async def run_triage_pipeline(
     )
     step1_raw, step1_ms, ledger_1, repaired_1, s1_cost_override = await _run_validated_step(
         adapter=active_step1,
-        system_prompt=STEP1_SYSTEM_PROMPT,
+        system_prompt=build_step1_system_prompt(profile=step1_profile),
         user_prompt=step1_user_prompt,
         image=prepared_image,
         extra_images=capped_extras,
@@ -333,9 +335,10 @@ async def run_triage_pipeline(
         f"ESCALATION_HANDOVER_JSON: {json.dumps(handover_payload)}\n"
         f"USER_CONTEXT_JSON: {json.dumps(context_payload)}"
     )
+    step2_profile = get_model_profile(active_step2.provider_name)
     step2_raw, step2_ms, ledger_2, repaired_2, s2_cost_override = await _run_validated_step(
         adapter=active_step2,
-        system_prompt=build_step2_system_prompt(),
+        system_prompt=build_step2_system_prompt(profile=step2_profile),
         user_prompt=step2_user_prompt,
         image=step2_image,
         extra_images=step2_extras,
@@ -361,6 +364,7 @@ async def run_triage_pipeline(
         red_flags=red_flags,
         red_flag_floor=red_flag_floor,
         overrides=overrides,
+        profile=step2_profile,
     )
     questions = [sanitize_text(q, overrides) for q in step2_raw.questions_for_doctor[:5]]
     next_steps = [sanitize_text(s, overrides) for s in step2_raw.next_steps[:4]]

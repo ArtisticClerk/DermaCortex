@@ -20,6 +20,7 @@ from app.image_utils import (
     OVEREXPOSED_BRIGHTNESS_THRESHOLD,
     PreparedImage,
 )
+from app.model_profiles import GEMINI_PROFILE, ModelProfile
 from app.schemas import UserContext
 from app.taxonomy import TAXONOMY_BY_ID, render_taxonomy_for_prompt
 
@@ -128,8 +129,15 @@ def _build_strict_json_schema(schema_hint: dict[str, object], schema_name: str) 
     }
 
 
-def build_step2_system_prompt() -> str:
-    return STEP2_SYSTEM_PROMPT_TEMPLATE.format(taxonomy=render_taxonomy_for_prompt())
+def build_step1_system_prompt(*, profile: ModelProfile = GEMINI_PROFILE) -> str:
+    return STEP1_SYSTEM_PROMPT + profile.step1_prompt_addendum
+
+
+def build_step2_system_prompt(*, profile: ModelProfile = GEMINI_PROFILE) -> str:
+    return (
+        STEP2_SYSTEM_PROMPT_TEMPLATE.format(taxonomy=render_taxonomy_for_prompt())
+        + profile.step2_prompt_addendum
+    )
 
 
 def extract_json_object(raw_text: str) -> dict[str, object]:
