@@ -1,4 +1,4 @@
-"""Locked taxonomy: 11 common categories + 2 mandatory non-diagnostic buckets."""
+"""Locked taxonomy: 11 common categories + 3 urgent-check lesion patterns + 2 non-diagnostic buckets."""
 
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ ConditionId = Literal[
     "insect_bite_papular_urticaria",
     "hyperpigmentation_melasma",
     "psoriasis",
+    "bcc_like_lesion",
+    "scc_like_lesion",
+    "melanoma_like_lesion",
     "normal_skin",
     "other_unclear",
 ]
@@ -130,6 +133,48 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "a dermatologist can confirm the pattern and discuss safe long-term care."
         ),
         typical_visual_cues="well-demarcated raised plaques with silvery, gray, or white scale",
+    ),
+    ConditionCategory(
+        category_id="bcc_like_lesion",
+        display_label="Pearly or ulcerated spot (urgent check — BCC-like pattern)",
+        educational_summary=(
+            "Non-healing shiny, pearly, pigmented, or bleeding papules/nodules—especially on the "
+            "head, neck, or sun-exposed areas—require prompt in-person dermatologist examination "
+            "with dermoscopy."
+        ),
+        typical_visual_cues=(
+            "pearly, translucent, or heavily pigmented dome-shaped papule/nodule with rolled "
+            "border, central ulceration/depression, or fine surface vessels"
+        ),
+        escalation_only=True,
+    ),
+    ConditionCategory(
+        category_id="scc_like_lesion",
+        display_label="Crusted or non-healing growth (urgent check — SCC-like pattern)",
+        educational_summary=(
+            "Firm, scaly, wart-like, or ulcerated growths that bleed easily or do not heal—"
+            "including sores in chronic scars, burns, or lower limbs on darker skin tones—"
+            "require prompt in-person dermatologist evaluation."
+        ),
+        typical_visual_cues=(
+            "firm, indurated, hyperkeratotic/scaly, verrucous, or crusted/ulcerated plaque or "
+            "nodule, sometimes arising inside chronic scars or non-healing wounds"
+        ),
+        escalation_only=True,
+    ),
+    ConditionCategory(
+        category_id="melanoma_like_lesion",
+        display_label="Irregular dark or changing spot (urgent check — melanoma-like pattern)",
+        educational_summary=(
+            "Asymmetric, multi-shaded, or evolving dark spots—including dark streaks on palms, "
+            "soles, or nail beds—cannot be ruled out by a photo and require prompt in-person "
+            "dermatologist examination."
+        ),
+        typical_visual_cues=(
+            "asymmetric patch/macule with irregular border, multiple colors (brown, black, gray, "
+            "red, or blue-white), evolving change, or dark palm/sole/nail streak (Hutchinson sign)"
+        ),
+        escalation_only=True,
     ),
     ConditionCategory(
         category_id="normal_skin",

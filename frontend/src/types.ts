@@ -139,7 +139,7 @@ export interface RedFlagDetected {
 
 export interface PipelineMeta {
   request_id: string;
-  pipeline_provider: 'mock' | 'openai_compatible';
+  pipeline_provider: 'mock' | 'openai_compatible' | 'anthropic';
   model: string;
   step1_latency_ms: number;
   step2_latency_ms: number;

@@ -38,6 +38,9 @@
               "insect_bite_papular_urticaria",
               "hyperpigmentation_melasma",
               "psoriasis",
+              "bcc_like_lesion",
+              "scc_like_lesion",
+              "melanoma_like_lesion",
               "normal_skin",
               "other_unclear"
             ],
@@ -172,6 +175,10 @@
             "arms_or_hands",
             "legs_or_feet",
             "skin_folds",
+            "eye_or_lip_area",
+            "genital_or_groin_area",
+            "palms_or_soles",
+            "nails",
             "other"
           ],
           "title": "Body Location",
@@ -208,10 +215,101 @@
           "title": "Is New Or Changing Spot",
           "type": "boolean"
         },
+        "high_risk_zone": {
+          "default": false,
+          "title": "High Risk Zone",
+          "type": "boolean"
+        },
+        "age_band": {
+          "default": "unspecified",
+          "enum": [
+            "child_under_12",
+            "teen_12_17",
+            "adult_18_39",
+            "adult_40_64",
+            "senior_65_plus",
+            "unspecified"
+          ],
+          "title": "Age Band",
+          "type": "string"
+        },
+        "prior_treatments": {
+          "items": {
+            "enum": [
+              "none",
+              "otc_steroid_cream",
+              "antifungal_cream",
+              "antibiotic_ointment",
+              "moisturizer_or_home_remedy",
+              "oral_medication",
+              "unsure"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Prior Treatments",
+          "type": "array"
+        },
+        "exposures": {
+          "items": {
+            "enum": [
+              "new_soap_or_cosmetic",
+              "plant_or_chemical",
+              "insect_exposure",
+              "outdoor_heat_sweat",
+              "recent_travel",
+              "household_contact_similar"
+            ],
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Exposures",
+          "type": "array"
+        },
+        "abcde_flags": {
+          "items": {
+            "enum": [
+              "asymmetry",
+              "border_irregular",
+              "color_variation",
+              "diameter_over_6mm",
+              "evolving"
+            ],
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Abcde Flags",
+          "type": "array"
+        },
+        "free_text_note": {
+          "default": "",
+          "maxLength": 280,
+          "title": "Free Text Note",
+          "type": "string"
+        },
         "consent_accepted": {
           "default": true,
           "title": "Consent Accepted",
           "type": "boolean"
+        },
+        "consent_version": {
+          "default": "2026-12-v2",
+          "maxLength": 32,
+          "title": "Consent Version",
+          "type": "string"
+        },
+        "consent_timestamp_utc": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consent Timestamp Utc"
         }
       },
       "title": "UserContext",

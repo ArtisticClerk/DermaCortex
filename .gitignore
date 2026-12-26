@@ -31,6 +31,10 @@ data/golden_set/top5_verified_manifest.json
 data/golden_set/eval_250_all15/
 data/golden_set/eval_250_all15_manifest.json
 data/golden_set/eval_13buckets_manifest.json
+data/golden_set/malignancy_60/
+data/golden_set/malignancy_60_manifest.json
+data/golden_set/benign_60/
+data/golden_set/benign_60_manifest.json
 backend/benchmark_reports/
 *.parquet
 *.h5

@@ -596,6 +596,18 @@ def main() -> int:
         help="Optional override for VLM_SERVICE_TIER (e.g., flex for 50%% off POC evals).",
     )
     parser.add_argument(
+        "--provider",
+        choices=("default", "gemini", "anthropic"),
+        default="default",
+        help="Force a specific provider path for head-to-head benchmarking.",
+    )
+    parser.add_argument(
+        "--anthropic-model",
+        type=str,
+        default="",
+        help="Optional override for ANTHROPIC_MODEL (e.g., claude-opus-5-6 or claude-sonnet-5-6).",
+    )
+    parser.add_argument(
         "--concurrency",
         type=int,
         default=1,
@@ -607,6 +619,10 @@ def main() -> int:
         parser.error("Provide either --manifest PATH or --generate-smoke.")
 
     settings = load_settings()
+    if args.provider != "default":
+        settings = replace(settings, vlm_force_provider=args.provider)
+    if args.anthropic_model:
+        settings = replace(settings, anthropic_model=args.anthropic_model.strip())
     if args.service_tier:
         settings = replace(
             settings,

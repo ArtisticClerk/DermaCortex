@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
-from app.config import Settings, load_settings
+from app.config import Settings, is_anthropic_active, load_settings
 from app.image_utils import ImageValidationError, PreparedImage, sanitize_and_prepare_image
 from app.pipeline import run_triage_pipeline
 from app.rate_limit import InMemoryRateLimiter, build_rate_limiter
@@ -87,8 +87,22 @@ def create_app(
         level=getattr(logging, cfg.log_level, logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
-    vlm = adapter or build_vlm_adapter(cfg)
-    vlm_step1 = step1_adapter or (adapter if adapter is not None else build_step1_adapter(cfg))
+    custom_adapters_injected = adapter is not None or step1_adapter is not None
+    gemini_vlm = adapter or build_vlm_adapter(cfg)
+    gemini_step1 = step1_adapter or (adapter if adapter is not None else build_step1_adapter(cfg))
+
+    def _active_adapters() -> tuple[VLMAdapter, VLMAdapter]:
+        if custom_adapters_injected:
+            return gemini_vlm, gemini_step1
+        if is_anthropic_active(cfg):
+            from app.anthropic_adapter import AnthropicVLMAdapter
+
+            s1 = AnthropicVLMAdapter(
+                cfg, model_override=cfg.anthropic_step1_model or cfg.anthropic_model
+            )
+            s2 = AnthropicVLMAdapter(cfg)
+            return s2, s1
+        return gemini_vlm, gemini_step1
     limiter = build_rate_limiter(
         redis_url=cfg.redis_url,
         max_requests=cfg.rate_limit_requests_per_minute,
@@ -137,14 +151,19 @@ def create_app(
 
     @api.get("/health")
     async def health() -> dict[str, object]:
+        active_vlm, active_s1 = _active_adapters()
         return {
             "status": "ok",
-            "provider": vlm.provider_name,
-            "model": vlm.model_name,
-            "step1_model": vlm_step1.model_name,
+            "provider": active_vlm.provider_name,
+            "model": active_vlm.model_name,
+            "step1_model": active_s1.model_name,
             "service_tier": cfg.vlm_service_tier,
             "structured_output_mode": cfg.vlm_structured_output_mode,
             "always_escalate_step2": cfg.vlm_always_escalate_step2,
+            "anthropic_enabled": cfg.anthropic_enabled,
+            "anthropic_active": is_anthropic_active(cfg),
+            "anthropic_until_date": cfg.anthropic_until_date,
+            "fallback_provider": cfg.vlm_provider,
             "taxonomy_count": len(TAXONOMY_ITEMS),
             "max_upload_bytes": cfg.max_upload_bytes,
             "in_memory_only": True,
@@ -254,12 +273,13 @@ def create_app(
                 del extra_bytes
 
         try:
+            active_vlm, active_s1 = _active_adapters()
             result = await run_triage_pipeline(
                 prepared_image=prepared,
                 extra_images=tuple(extra_prepared),
                 context=context,
-                adapter=vlm,
-                step1_adapter=vlm_step1,
+                adapter=active_vlm,
+                step1_adapter=active_s1,
                 settings=cfg,
                 request_id=req_id,
             )

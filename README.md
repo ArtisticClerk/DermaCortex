@@ -4,7 +4,7 @@ A privacy-first, mobile/iPad/desktop Vision-Language Model (VLM) skin triage Pro
 
 ## Scope & Positioning
 
-- **Intended use:** Structured visual observation, educational considerations across **13 locked buckets** (**11 common patterns** + `normal_skin` + `other_unclear` with anti-force-fitting prompt guardrails), deterministic red-flag escalation, and dermatologist visit preparation.
+- **Intended use:** Structured visual observation across **16 locked buckets** (**11 common patterns** + **3 urgent-check lesion patterns: BCC-like, SCC-like, melanoma-like** + `normal_skin` + `other_unclear` with anti-force-fitting prompt guardrails), deterministic red-flag escalation, and dermatologist visit preparation.
 - **Not a medical device claim:** Never diagnoses conditions, confirms malignancy/benignity, or prescribes medications or dosages. Hard-coded red-flag rules (`active_bleeding`, `systemic_fever`, `airway_face_swelling`, `spreading_warmth_swelling`, `painful_blistering`, `possible_secondary_infection`, `unusual_or_changing_lesion`) remain enforced deterministically even though `urgent_evaluation_lesion` and `seborrheic_dermatitis` were removed from the classification buckets.
 - **Fast Standard-tier two-tier routing:** `gemini-3.5-flash-lite` runs Step 1 (quality/glare/reject gate + objective features + `visible_body_region`); non-rejected cases escalate to `gemini-4-hydrogen` with the resized JPEG attached for Step 2 verification and synthesis. Use `VLM_SERVICE_TIER=flex` only for offline batch benchmarks (50% cheaper, queued latency).
 - **Privacy-by-design:** Uploaded photos are resized client-side (max 1024 px JPEG), EXIF-stripped and processed strictly in memory server-side, and discarded immediately after inference.
@@ -20,13 +20,15 @@ A privacy-first, mobile/iPad/desktop Vision-Language Model (VLM) skin triage Pro
 
 ## Quickstart
 
-### 1. Configure Environment
+### 1. Zero-Key Local Quickstart (No API Key Required)
 
-```bash
-cp .env.example .env
-```
+No `.env` or API key is needed to run the full 4-screen PWA + FastAPI pipeline end-to-end — without keys, the backend automatically runs in deterministic offline `mock` mode.
 
-Set `VLM_PROVIDER=openai_compatible` and fill in `VLM_API_KEY` in `.env` (leave `VLM_SERVICE_TIER=standard` for fast interactive responses). Use `VLM_PROVIDER=mock` for zero-cost offline UI/CI testing.
+To run live inference, copy `.env.example` to `.env` (or set server-side secrets on Render/Fly.io/Railway/Cloud Run — **never commit keys to Git**):
+- **Default through `2026-12-31` UTC (Path B — Anthropic):** Set `ANTHROPIC_API_KEY` (`ANTHROPIC_ENABLED=true`, `claude-haiku-5-5` → `claude-opus-5-6`, prompt-cached).
+- **Automatic fallback from `2027-01-01` UTC (Path A — Gemini):** Set `VLM_PROVIDER=openai_compatible` and `VLM_API_KEY` (`gemini-3.5-flash-lite` → `gemini-4-hydrogen`, `VLM_SERVICE_TIER=standard` for fast interactive responses; use `flex` for 50%-off evals).
+
+*Model comparison summary (120 blind clinical ISIC photos):* Through December 31, 2026, DermaCortex defaults to Anthropic (`claude-haiku-5-5` → `claude-opus-5-6`) for maximum high-risk lesion sensitivity (`100%` Top-3 and `83.3%` Top-1 on biopsy-proven BCC/SCC/melanoma, `20/20` melanoma Top-1, `~14s` latency, `$0.0225`/scan) before automatically reverting on January 1, 2027 to Gemini (`gemini-3.5-flash-lite` → `gemini-4-hydrogen`), which is `2.2×` cheaper (`~$0.0104`/scan) with stronger overall calibration (`75.0%` vs `46.7%` specificity on benign lookalikes; `82.4%` vs `72.5%` balanced Top-1 accuracy).
 
 ### 2. Run Locally as a Unified PWA (Single Origin)
 

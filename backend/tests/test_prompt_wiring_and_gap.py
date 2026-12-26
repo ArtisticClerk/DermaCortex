@@ -245,3 +245,26 @@ def test_confidence_gap_math_truth_table(
     assert len(kept) == expected_count
     if scores == [0.34, 0.88, 0.40]:
         assert kept[0].confidence_score == 0.88
+
+
+def test_urgent_pattern_never_suppressed_by_confidence_gap() -> None:
+    from app.safety import enforce_conditions_and_urgency
+
+    # Even with a 0.35 gap behind a benign-looking winner, melanoma_like_lesion (>=0.20) MUST survive
+    # AND force urgency up to prompt_dermatologist!
+    overrides: list[str] = []
+    kept, urgency = enforce_conditions_and_urgency(
+        conditions=[
+            _cand("hyperpigmentation_melasma", 0.82, tier="moderate"),
+            _cand("melanoma_like_lesion", 0.47, tier="low"),
+            _cand("xerosis_dry_skin", 0.40, tier="low"),
+        ],
+        draft_urgency="self_care_observation",
+        red_flags=[],
+        red_flag_floor="self_care_observation",
+        overrides=overrides,
+    )
+    ids = [c.category_id for c in kept]
+    assert ids == ["hyperpigmentation_melasma", "melanoma_like_lesion"]
+    assert urgency == "prompt_dermatologist"
+    assert "urgent_pattern_floor:melanoma_like_lesion" in overrides

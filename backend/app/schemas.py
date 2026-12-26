@@ -156,10 +156,10 @@ class Step1Output(StrictModel):
 
 class PossibleCondition(StrictModel):
     category_id: ConditionId
-    display_label: str = Field(min_length=2, max_length=120)
+    display_label: str = Field(default="", max_length=180)
     confidence_tier: ConfidenceTier
     confidence_score: float | None = Field(default=None, ge=0.0, le=1.0)
-    rationale: str = Field(min_length=3, max_length=280)
+    rationale: str = Field(min_length=3, max_length=420)
     educational_summary: str = Field(default="", max_length=360)
 
 
@@ -198,7 +198,7 @@ class UserContext(StrictModel):
 
 class PipelineMeta(StrictModel):
     request_id: str
-    pipeline_provider: Literal["mock", "openai_compatible"]
+    pipeline_provider: Literal["mock", "openai_compatible", "anthropic"]
     model: str
     step1_model: str = ""
     step2_model: str = ""

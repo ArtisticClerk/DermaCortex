@@ -42,7 +42,7 @@ export interface CopyBundle {
 const EN: CopyBundle = {
   tagline: 'Visual Skin Observations',
   stepLabels: ['Capture', 'Context', 'Analysis', 'Summary'],
-  scopeSummary: 'Scope · 11 Common Patterns + Red-Flag Screening',
+  scopeSummary: 'Scope · 11 Common + 3 Urgent-Check Patterns + Red-Flag Screening',
   captureTitle: 'Capture or upload a photo',
   captureLead:
     'Take one clear, focused photo centered on the area of interest, with a small margin of surrounding skin.',
@@ -92,7 +92,7 @@ const EN: CopyBundle = {
 const HI: CopyBundle = {
   tagline: 'त्वचा का दृश्य अवलोकन',
   stepLabels: ['फ़ोटो', 'विवरण', 'विश्लेषण', 'सारांश'],
-  scopeSummary: 'दायरा · 11 सामान्य पैटर्न + रेड-फ्लैग जाँच',
+  scopeSummary: 'दायरा · 11 सामान्य + 3 तत्काल-जाँच पैटर्न + रेड-फ्लैग जाँच',
   captureTitle: 'फ़ोटो लें या अपलोड करें',
   captureLead:
     'प्रभावित हिस्से पर केंद्रित एक साफ़ फ़ोटो लें, जिसमें आस-पास की थोड़ी सामान्य त्वचा भी दिखे।',

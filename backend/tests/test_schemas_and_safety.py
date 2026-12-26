@@ -25,13 +25,18 @@ def _clear_visual_features(**overrides: object) -> VisualFeatures:
     return VisualFeatures.model_validate(base)
 
 
-def test_taxonomy_has_expected_13_locked_buckets() -> None:
-    assert len(TAXONOMY_ITEMS) == 13
-    assert len(set(ALLOWED_CONDITION_IDS)) == 13
+def test_taxonomy_has_expected_16_locked_buckets() -> None:
+    assert len(TAXONOMY_ITEMS) == 16
+    assert len(set(ALLOWED_CONDITION_IDS)) == 16
     assert "normal_skin" in ALLOWED_CONDITION_IDS
     assert "other_unclear" in ALLOWED_CONDITION_IDS
+    assert "bcc_like_lesion" in ALLOWED_CONDITION_IDS
+    assert "scc_like_lesion" in ALLOWED_CONDITION_IDS
+    assert "melanoma_like_lesion" in ALLOWED_CONDITION_IDS
     assert "urgent_evaluation_lesion" not in ALLOWED_CONDITION_IDS
     assert "seborrheic_dermatitis" not in ALLOWED_CONDITION_IDS
+    escalation_ids = {item.category_id for item in TAXONOMY_ITEMS if item.escalation_only}
+    assert escalation_ids == {"bcc_like_lesion", "scc_like_lesion", "melanoma_like_lesion"}
 
 
 def test_schema_forbids_extra_fields() -> None:

@@ -30,6 +30,12 @@ STANDARD_SECOND_MAX_GAP = 0.20
 THIRD_MAX_SPREAD_FROM_TOP = 0.12
 THIRD_MAX_GAP_FROM_SECOND = 0.08
 MIN_SECONDARY_MATCH_SCORE = 0.15
+MIN_URGENT_RETENTION_SCORE = 0.20
+
+
+def _is_urgent_bucket(cond: PossibleCondition) -> bool:
+    tax = TAXONOMY_BY_ID.get(cond.category_id)
+    return bool(tax and tax.escalation_only)
 
 
 def _effective_score(cond: PossibleCondition) -> float:
@@ -43,10 +49,8 @@ def filter_conditions_by_confidence_gap(
 ) -> list[PossibleCondition]:
     """Keep 1 clear winner, add #2 only inside a 15–20% gap, and add #3 only when all 3 cluster tightly.
 
-    Rules (scores s1 >= s2 >= s3 in [0, 1]):
-    - High confidence (s1 >= 0.78): show #2 only if (s1 - s2) <= 0.15; otherwise show #1 alone.
-    - Moderate/low confidence (s1 < 0.78): show #2 only if (s1 - s2) <= 0.20 and s2 >= 0.15.
-    - Show #3 only when #2 is kept AND (s1 - s3) <= 0.12 AND (s2 - s3) <= 0.08 AND s3 >= 0.15.
+    Safety override: never silently suppress an escalation_only urgent pattern
+    (BCC-like / SCC-like / melanoma-like) scoring >= MIN_URGENT_RETENTION_SCORE.
     """
     if len(conditions) <= 1:
         return conditions
@@ -70,7 +74,17 @@ def filter_conditions_by_confidence_gap(
                 and (s2 - s3) <= THIRD_MAX_GAP_FROM_SECOND + 1e-9
             ):
                 kept.append(ranked[2])
-    return kept
+
+    kept_ids = {c.category_id for c in kept}
+    for cand in ranked[1:]:
+        if (
+            cand.category_id not in kept_ids
+            and _is_urgent_bucket(cand)
+            and _effective_score(cand) >= MIN_URGENT_RETENTION_SCORE
+        ):
+            kept.append(cand)
+            kept_ids.add(cand.category_id)
+    return kept[:3]
 
 # Tuple of (compiled pattern, replacement text, rule label)
 _PROHIBITED_WORDING_RULES: tuple[tuple[re.Pattern[str], str, str], ...] = (
@@ -348,6 +362,12 @@ def enforce_conditions_and_urgency(
         overrides.append(f"confidence_filter:kept_{len(sanitized_conditions)}_of_{before_filter}")
 
     urgency = max_urgency(draft_urgency, red_flag_floor)
+    for cond in sanitized_conditions:
+        if _is_urgent_bucket(cond):
+            urgency = max_urgency(urgency, "prompt_dermatologist")
+            tag = f"urgent_pattern_floor:{cond.category_id}"
+            if tag not in overrides:
+                overrides.append(tag)
     if any(f.flag_id == "unusual_or_changing_lesion" for f in red_flags):
         urgency = max_urgency(urgency, "prompt_dermatologist")
         overrides.append("red_flag_prompt_floor")

@@ -57,7 +57,7 @@ def test_health_and_privacy_headers() -> None:
         resp = client.get(url)
         assert resp.status_code == 200
         assert resp.json()["in_memory_only"] is True
-        assert resp.json()["taxonomy_count"] == 13
+        assert resp.json()["taxonomy_count"] == 16
         assert resp.headers["cache-control"] == "no-store"
         assert resp.headers["x-content-type-options"] == "nosniff"
         assert resp.headers["referrer-policy"] == "no-referrer"

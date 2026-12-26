@@ -16,9 +16,9 @@ Every structured response includes:
 
 > "This tool provides automated visual skin observations and general educational considerations only. It is not a medical diagnosis, does not rule out serious conditions, and does not recommend medications. Consult a qualified dermatologist or doctor—and seek urgent care if you have red-flag symptoms."
 
-## 2. Locked Target Condition Taxonomy (13 Buckets)
+## 2. Locked Target Condition Taxonomy (16 Buckets)
 
-Eleven common general dermatology categories selected for strong visual tractability and India primary relevance, plus two mandatory non-diagnostic buckets (`normal_skin` and `other_unclear` — with anti-force-fitting prompt rules so atypical or unremarkable photos are never forced into common rashes):
+Eleven common general dermatology categories, **three urgent-check suspicious lesion patterns** (`escalation_only=True`, deterministic `prompt_dermatologist` urgency floor), plus two mandatory non-diagnostic buckets (`normal_skin` and `other_unclear` — with anti-force-fitting prompt rules so atypical or unremarkable photos are never forced into common rashes):
 
 | # | `category_id` | Consumer-Friendly Label | Notes |
 | --- | --- | --- | --- |
@@ -33,10 +33,18 @@ Eleven common general dermatology categories selected for strong visual tractabi
 | 9 | `insect_bite_papular_urticaria` | Bite-like or clustered itchy bumps | Often discrete raised bumps on exposed sites |
 | 10 | `hyperpigmentation_melasma` | Dark spots / uneven pigmentation | Post-inflammatory darkening or symmetric patches |
 | 11 | `psoriasis` | Psoriasis-like scaly plaques | Well-demarcated plaques; erythema may appear violaceous/brown on darker skin |
-| 12 | `normal_skin` | No obvious visible skin concern | Preferred #1 output when photo is clear and shows no focal abnormality |
-| 13 | `other_unclear` | Other / unclear visual pattern | Preferred #1 output when pattern sits outside the 11 buckets (e.g., atypical, changing, or out-of-scope rashes) |
+| 12 | `bcc_like_lesion` | Pearly or ulcerated spot (urgent check — BCC-like pattern) | `escalation_only` — often pigmented on FST IV–VI; forces ≥ `prompt_dermatologist` |
+| 13 | `scc_like_lesion` | Crusted or non-healing growth (urgent check — SCC-like pattern) | `escalation_only` — may arise in chronic scars/burns on FST IV–VI; forces ≥ `prompt_dermatologist` |
+| 14 | `melanoma_like_lesion` | Irregular dark or changing spot (urgent check — melanoma-like pattern) | `escalation_only` — often acral/subungual (palm/sole/nail) on FST IV–VI; forces ≥ `prompt_dermatologist` |
+| 15 | `normal_skin` | No obvious visible skin concern | Preferred #1 output when photo is clear and shows no focal abnormality |
+| 16 | `other_unclear` | Other / unclear visual pattern | Preferred #1 output when pattern sits outside the 11 common + 3 urgent-check buckets |
 
-*Note:* `seborrheic_dermatitis` and `urgent_evaluation_lesion` were removed from the classification buckets after the 230-case SCIN evaluation. **Hard-coded deterministic red-flag escalation rules remain fully active**—irregular/changing spots, bleeding, fever, spreading warmth/swelling, or painful blistering still force the `prompt_dermatologist` or `urgent_medical_care` banner regardless of the category cards.
+> [!WARNING]
+> **CDSCO MDR 2017 / SaMD Classification Risk:** Explicitly adding BCC-like, SCC-like, and melanoma-like categories increases regulatory scrutiny in India (potentially shifting intended use toward **Class B/C Software as a Medical Device** if positioned for screening or cancer detection). Keep public claims strictly framed as non-diagnostic urgent-check flags directing dermatologist/biopsy evaluation, **never** benign reassurance or diagnostic confirmation, and obtain formal CDSCO/legal review before any public launch.
+>
+> **Known Dataset Skew (Empirical):** In open-access biopsy-proven clinical photos in ISIC Archive v2, Fitzpatrick IV–VI representation is severely skewed (`25/848` tagged BCC, `5/193` tagged SCC, `4/60` tagged melanoma), and SCIN contains almost no FST IV–VI biopsy-confirmed skin cancers. Local clinical validation across Indian skin tones (especially acral/subungual melanoma, pigmented BCC, and scar-associated SCC) is mandatory before clinical claims.
+
+*Note:* `seborrheic_dermatitis` and `urgent_evaluation_lesion` remain removed from the classification buckets. **Hard-coded deterministic red-flag escalation rules remain fully active**—plus `filter_conditions_by_confidence_gap(...)` never hides an `escalation_only` bucket scoring `>= 0.20` even when behind the lead pattern.
 
 ## 3. Hard-Coded Red-Flag Rules (Never Left Solely to LLM Judgment)
 

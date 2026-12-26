@@ -14,6 +14,12 @@ const COMMON_PATTERNS = [
   'Psoriasis-like scaly plaques',
 ];
 
+const URGENT_PATTERNS = [
+  'Pearly or ulcerated spot (urgent check — BCC-like pattern)',
+  'Crusted or non-healing growth (urgent check — SCC-like pattern)',
+  'Irregular dark or changing spot (urgent check — melanoma-like pattern)',
+];
+
 export function ScopeDrawer({ summaryLabel }: { summaryLabel: string }) {
   return (
     <details className="dc-card group mb-4 overflow-hidden">
@@ -36,6 +42,21 @@ export function ScopeDrawer({ summaryLabel }: { summaryLabel: string }) {
             <li key={label} className="flex items-start gap-2">
               <span
                 className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[var(--ink-primary)]"
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 border-t border-[var(--border-soft)] pt-3 font-semibold text-[var(--ink-primary)]">
+          Urgent in-person check patterns (high-risk flags, never a diagnosis):
+        </p>
+        <ul className="mt-2 space-y-1.5">
+          {URGENT_PATTERNS.map((label) => (
+            <li key={label} className="flex items-start gap-2">
+              <span
+                className="mt-1.5 h-1.5 w-1.5 shrink-0"
+                style={{ backgroundColor: 'var(--warn-icon)' }}
                 aria-hidden="true"
               />
               <span>{label}</span>

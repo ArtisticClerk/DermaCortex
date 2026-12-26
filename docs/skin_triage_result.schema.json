@@ -139,7 +139,8 @@
         "pipeline_provider": {
           "enum": [
             "mock",
-            "openai_compatible"
+            "openai_compatible",
+            "anthropic"
           ],
           "title": "Pipeline Provider",
           "type": "string"
@@ -221,6 +222,13 @@
           "default": false,
           "title": "Schema Repaired",
           "type": "boolean"
+        },
+        "image_count": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Image Count",
+          "type": "integer"
         }
       },
       "required": [
@@ -253,6 +261,9 @@
             "insect_bite_papular_urticaria",
             "hyperpigmentation_melasma",
             "psoriasis",
+            "bcc_like_lesion",
+            "scc_like_lesion",
+            "melanoma_like_lesion",
             "normal_skin",
             "other_unclear"
           ],
@@ -260,8 +271,8 @@
           "type": "string"
         },
         "display_label": {
-          "maxLength": 120,
-          "minLength": 2,
+          "default": "",
+          "maxLength": 180,
           "title": "Display Label",
           "type": "string"
         },
@@ -273,25 +284,37 @@
           "title": "Confidence Tier",
           "type": "string"
         },
+        "confidence_score": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Score"
+        },
         "rationale": {
-          "maxLength": 280,
+          "maxLength": 420,
           "minLength": 3,
           "title": "Rationale",
           "type": "string"
         },
         "educational_summary": {
+          "default": "",
           "maxLength": 360,
-          "minLength": 3,
           "title": "Educational Summary",
           "type": "string"
         }
       },
       "required": [
         "category_id",
-        "display_label",
         "confidence_tier",
-        "rationale",
-        "educational_summary"
+        "rationale"
       ],
       "title": "PossibleCondition",
       "type": "object"
@@ -425,7 +448,7 @@
       "type": "string"
     },
     "positioning_notice": {
-      "default": "This tool provides automated visual skin observations and general educational considerations only. It is not a medical diagnosis, does not rule out serious conditions, and does not recommend medications. Consult a qualified dermatologist or doctor\u2014and seek urgent medical care if you notice red-flag symptoms.",
+      "default": "DermaCortex is an experimental proof-of-concept demo showcasing AI-assisted visual skin observations. Outputs are informational pattern matches only\u2014not a medical diagnosis, prescription, or substitute for an in-person dermatologist exam. Always consult a qualified doctor for evaluation or treatment, and seek urgent care immediately if you experience warning symptoms.",
       "title": "Positioning Notice",
       "type": "string"
     },

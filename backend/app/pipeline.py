@@ -116,7 +116,7 @@ async def _run_validated_step(
     image: PreparedImage | None,
     extra_images: tuple[PreparedImage, ...] = (),
     schema_cls: type[Step1Output] | type[Step2Draft],
-) -> tuple[Step1Output | Step2Draft, int, TokenLedger, bool]:
+) -> tuple[Step1Output | Step2Draft, int, TokenLedger, bool, float | None]:
     """Call the adapter and validate strict Pydantic JSON; retry once on malformed JSON."""
     schema_hint = schema_cls.model_json_schema()
     call_kwargs: dict[str, object] = {
@@ -130,11 +130,12 @@ async def _run_validated_step(
     result = await adapter.complete_json(**call_kwargs)  # type: ignore[arg-type]
     latency_ms = result.latency_ms
     ledger = TokenLedger(result.prompt_tokens, result.completion_tokens)
+    cost_override = getattr(result, "cost_override_usd", None)
 
     try:
         parsed = extract_json_object(result.raw_text)
         validated = schema_cls.model_validate(parsed)
-        return validated, latency_ms, ledger, False
+        return validated, latency_ms, ledger, False, cost_override
     except (ValueError, ValidationError) as first_err:
         logger.warning(
             "Schema validation failed on %s (%s): %s — attempting single repair call.",
@@ -151,10 +152,15 @@ async def _run_validated_step(
         retry = await adapter.complete_json(**call_kwargs)  # type: ignore[arg-type]
         latency_ms += retry.latency_ms
         ledger = ledger.add(retry.prompt_tokens, retry.completion_tokens)
+        retry_cost = getattr(retry, "cost_override_usd", None)
+        if cost_override is not None and retry_cost is not None:
+            cost_override = cost_override + retry_cost
+        elif retry_cost is not None:
+            cost_override = retry_cost
         try:
             parsed_retry = extract_json_object(retry.raw_text)
             validated_retry = schema_cls.model_validate(parsed_retry)
-            return validated_retry, latency_ms, ledger, True
+            return validated_retry, latency_ms, ledger, True, cost_override
         except (ValueError, ValidationError) as retry_err:
             raise VLMProviderError(
                 f"{schema_cls.__name__} failed strict JSON validation after retry: {retry_err}"
@@ -177,9 +183,18 @@ async def run_triage_pipeline(
     capped_extras = extra_images[:2]
     total_images = 1 + len(capped_extras)
     active_step1 = step1_adapter or adapter
-    two_tier_enabled = bool(settings.vlm_step1_model) and active_step1.model_name != adapter.model_name
+    two_tier_enabled = active_step1.model_name != adapter.model_name and bool(
+        settings.vlm_step1_model or settings.anthropic_step1_model
+    )
 
     def _rates_for(model_adapter: VLMAdapter) -> tuple[float, float]:
+        if model_adapter.provider_name == "anthropic":
+            if two_tier_enabled and model_adapter is active_step1:
+                return (
+                    settings.anthropic_step1_input_cost_per_1m,
+                    settings.anthropic_step1_output_cost_per_1m,
+                )
+            return settings.anthropic_input_cost_per_1m, settings.anthropic_output_cost_per_1m
         if two_tier_enabled and model_adapter is active_step1:
             return settings.vlm_step1_input_cost_per_1m, settings.vlm_step1_output_cost_per_1m
         return settings.vlm_input_cost_per_1m, settings.vlm_output_cost_per_1m
@@ -189,7 +204,7 @@ async def run_triage_pipeline(
         "and describe objective visual markers only.\n"
         f"IMAGE_METRICS_JSON: {prepared_image.stats.model_dump_json()}"
     )
-    step1_raw, step1_ms, ledger_1, repaired_1 = await _run_validated_step(
+    step1_raw, step1_ms, ledger_1, repaired_1, s1_cost_override = await _run_validated_step(
         adapter=active_step1,
         system_prompt=STEP1_SYSTEM_PROMPT,
         user_prompt=step1_user_prompt,
@@ -199,11 +214,15 @@ async def run_triage_pipeline(
     )
     assert isinstance(step1_raw, Step1Output)
     s1_in_rate, s1_out_rate = _rates_for(active_step1)
-    step1_cost = estimate_cost_usd(
-        ledger_1,
-        input_cost_per_1m=s1_in_rate,
-        output_cost_per_1m=s1_out_rate,
-        service_tier=settings.vlm_service_tier,
+    step1_cost = (
+        s1_cost_override
+        if s1_cost_override is not None
+        else estimate_cost_usd(
+            ledger_1,
+            input_cost_per_1m=s1_in_rate,
+            output_cost_per_1m=s1_out_rate,
+            service_tier=settings.vlm_service_tier,
+        )
     )
 
     # Attach exact server-measured image stats (EXIF-stripped JPEG)
@@ -314,7 +333,7 @@ async def run_triage_pipeline(
         f"ESCALATION_HANDOVER_JSON: {json.dumps(handover_payload)}\n"
         f"USER_CONTEXT_JSON: {json.dumps(context_payload)}"
     )
-    step2_raw, step2_ms, ledger_2, repaired_2 = await _run_validated_step(
+    step2_raw, step2_ms, ledger_2, repaired_2, s2_cost_override = await _run_validated_step(
         adapter=active_step2,
         system_prompt=build_step2_system_prompt(),
         user_prompt=step2_user_prompt,
@@ -324,11 +343,15 @@ async def run_triage_pipeline(
     )
     assert isinstance(step2_raw, Step2Draft)
     s2_in_rate, s2_out_rate = _rates_for(active_step2)
-    step2_cost = estimate_cost_usd(
-        ledger_2,
-        input_cost_per_1m=s2_in_rate,
-        output_cost_per_1m=s2_out_rate,
-        service_tier=settings.vlm_service_tier,
+    step2_cost = (
+        s2_cost_override
+        if s2_cost_override is not None
+        else estimate_cost_usd(
+            ledger_2,
+            input_cost_per_1m=s2_in_rate,
+            output_cost_per_1m=s2_out_rate,
+            service_tier=settings.vlm_service_tier,
+        )
     )
     ledger = ledger_1.add(ledger_2.prompt_tokens, ledger_2.completion_tokens)
 

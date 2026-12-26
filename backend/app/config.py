@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -85,6 +86,17 @@ class Settings:
     rate_limit_requests_per_minute: int
     trust_proxy_headers: bool
     redis_url: str = ""
+    # Path B: Anthropic VLM with date-gated auto-fallback to Gemini after Dec 31, 2026
+    anthropic_enabled: bool = True
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-opus-5-6"
+    anthropic_input_cost_per_1m: float = 4.00
+    anthropic_output_cost_per_1m: float = 20.00
+    anthropic_step1_model: str = "claude-haiku-5-5"
+    anthropic_step1_input_cost_per_1m: float = 0.10
+    anthropic_step1_output_cost_per_1m: float = 0.50
+    anthropic_until_date: str = "2026-12-31"
+    vlm_force_provider: str = ""
 
 
 def load_settings(*, env_file: Path | None = None) -> Settings:
@@ -190,5 +202,54 @@ def load_settings(*, env_file: Path | None = None) -> Settings:
         ),
         trust_proxy_headers=_parse_bool(os.getenv("TRUST_PROXY_HEADERS", ""), default=False),
         redis_url=os.getenv("REDIS_URL", "").strip(),
+        anthropic_enabled=_parse_bool(os.getenv("ANTHROPIC_ENABLED", ""), default=True),
+        anthropic_api_key=os.getenv("ANTHROPIC_API_KEY", "").strip(),
+        anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-opus-5-6").strip() or "claude-opus-5-6",
+        anthropic_input_cost_per_1m=_parse_float(
+            "ANTHROPIC_INPUT_COST_PER_1M", os.getenv("ANTHROPIC_INPUT_COST_PER_1M", ""), 4.00
+        ),
+        anthropic_output_cost_per_1m=_parse_float(
+            "ANTHROPIC_OUTPUT_COST_PER_1M", os.getenv("ANTHROPIC_OUTPUT_COST_PER_1M", ""), 20.00
+        ),
+        anthropic_step1_model=os.getenv("ANTHROPIC_STEP1_MODEL", "claude-haiku-5-5").strip(),
+        anthropic_step1_input_cost_per_1m=_parse_float(
+            "ANTHROPIC_STEP1_INPUT_COST_PER_1M",
+            os.getenv("ANTHROPIC_STEP1_INPUT_COST_PER_1M", ""),
+            0.10,
+        ),
+        anthropic_step1_output_cost_per_1m=_parse_float(
+            "ANTHROPIC_STEP1_OUTPUT_COST_PER_1M",
+            os.getenv("ANTHROPIC_STEP1_OUTPUT_COST_PER_1M", ""),
+            0.50,
+        ),
+        anthropic_until_date=os.getenv("ANTHROPIC_UNTIL_DATE", "2026-12-31").strip(),
+        vlm_force_provider=os.getenv("VLM_FORCE_PROVIDER", "").strip().lower(),
     )
     return settings
+
+
+def is_anthropic_active(settings: Settings, *, today_utc: date | None = None) -> bool:
+    """Return True when Path B (Anthropic) should handle traffic instead of Gemini.
+
+    - Respects explicit VLM_FORCE_PROVIDER='anthropic'|'gemini' override for benchmarking.
+    - Requires ANTHROPIC_ENABLED=true and a non-empty ANTHROPIC_API_KEY.
+    - Automatically reverts to Gemini after ANTHROPIC_UNTIL_DATE (inclusive UTC date).
+    """
+    if settings.vlm_force_provider == "anthropic":
+        return bool(settings.anthropic_api_key)
+    if settings.vlm_force_provider == "gemini":
+        return False
+    if not settings.anthropic_enabled or not settings.anthropic_api_key:
+        return False
+    if not settings.anthropic_until_date:
+        return True
+    try:
+        cutoff = date.fromisoformat(settings.anthropic_until_date)
+    except ValueError:
+        logger.warning(
+            "Invalid ANTHROPIC_UNTIL_DATE=%r; falling back to Gemini.",
+            settings.anthropic_until_date,
+        )
+        return False
+    current = today_utc or datetime.now(UTC).date()
+    return current <= cutoff
