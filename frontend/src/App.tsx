@@ -260,9 +260,6 @@ export function App() {
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="hidden rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-[var(--ink-secondary)] md:inline-flex">
-            {copy.nonDiagnosticBadge}
-          </span>
           <button
             type="button"
             onClick={toggleLang}

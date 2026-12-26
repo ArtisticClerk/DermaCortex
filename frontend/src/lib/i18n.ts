@@ -2,7 +2,6 @@ export type Lang = 'en' | 'hi';
 
 export interface CopyBundle {
   tagline: string;
-  nonDiagnosticBadge: string;
   stepLabels: [string, string, string, string];
   scopeSummary: string;
   captureTitle: string;
@@ -42,7 +41,6 @@ export interface CopyBundle {
 
 const EN: CopyBundle = {
   tagline: 'Visual Skin Observations',
-  nonDiagnosticBadge: 'POC Demo · Not a Diagnosis',
   stepLabels: ['Capture', 'Context', 'Analysis', 'Summary'],
   scopeSummary: 'Scope · 11 Common Patterns + Red-Flag Screening',
   captureTitle: 'Capture or upload a photo',
@@ -93,7 +91,6 @@ const EN: CopyBundle = {
 
 const HI: CopyBundle = {
   tagline: 'त्वचा का दृश्य अवलोकन',
-  nonDiagnosticBadge: 'POC डेमो · निदान नहीं',
   stepLabels: ['फ़ोटो', 'विवरण', 'विश्लेषण', 'सारांश'],
   scopeSummary: 'दायरा · 11 सामान्य पैटर्न + रेड-फ्लैग जाँच',
   captureTitle: 'फ़ोटो लें या अपलोड करें',
