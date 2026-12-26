@@ -16,7 +16,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
-from app.config import Settings, is_anthropic_active, load_settings
+from app.config import Settings, is_anthropic_active, is_hybrid_active, load_settings
+from app.hybrid import run_hybrid_triage_pipeline
 from app.image_utils import ImageValidationError, PreparedImage, sanitize_and_prepare_image
 from app.pipeline import run_triage_pipeline
 from app.rate_limit import InMemoryRateLimiter, build_rate_limiter
@@ -151,12 +152,23 @@ def create_app(
 
     @api.get("/health")
     async def health() -> dict[str, object]:
+        hybrid_on = (not custom_adapters_injected) and is_hybrid_active(cfg)
         active_vlm, active_s1 = _active_adapters()
         return {
             "status": "ok",
-            "provider": active_vlm.provider_name,
-            "model": active_vlm.model_name,
-            "step1_model": active_s1.model_name,
+            "provider": "hybrid" if hybrid_on else active_vlm.provider_name,
+            "model": (
+                f"hybrid:{cfg.vlm_model}+{cfg.anthropic_model}"
+                if hybrid_on
+                else active_vlm.model_name
+            ),
+            "step1_model": (
+                cfg.vlm_step1_model or cfg.vlm_model
+                if hybrid_on
+                else active_s1.model_name
+            ),
+            "hybrid_enabled": cfg.hybrid_enabled,
+            "hybrid_active": hybrid_on,
             "service_tier": cfg.vlm_service_tier,
             "structured_output_mode": cfg.vlm_structured_output_mode,
             "always_escalate_step2": cfg.vlm_always_escalate_step2,
@@ -273,16 +285,33 @@ def create_app(
                 del extra_bytes
 
         try:
-            active_vlm, active_s1 = _active_adapters()
-            result = await run_triage_pipeline(
-                prepared_image=prepared,
-                extra_images=tuple(extra_prepared),
-                context=context,
-                adapter=active_vlm,
-                step1_adapter=active_s1,
-                settings=cfg,
-                request_id=req_id,
-            )
+            if (not custom_adapters_injected) and is_hybrid_active(cfg):
+                from app.anthropic_adapter import AnthropicVLMAdapter
+                from app.vlm_adapter import OpenAICompatibleVLMAdapter
+
+                result = await run_hybrid_triage_pipeline(
+                    prepared_image=prepared,
+                    extra_images=tuple(extra_prepared),
+                    context=context,
+                    step1_lite=OpenAICompatibleVLMAdapter(
+                        cfg, model_override=cfg.vlm_step1_model or cfg.vlm_model
+                    ),
+                    gemini_primary=OpenAICompatibleVLMAdapter(cfg),
+                    opus_second_opinion=AnthropicVLMAdapter(cfg),
+                    settings=cfg,
+                    request_id=req_id,
+                )
+            else:
+                active_vlm, active_s1 = _active_adapters()
+                result = await run_triage_pipeline(
+                    prepared_image=prepared,
+                    extra_images=tuple(extra_prepared),
+                    context=context,
+                    adapter=active_vlm,
+                    step1_adapter=active_s1,
+                    settings=cfg,
+                    request_id=req_id,
+                )
         except VLMProviderError as exc:
             logger.error("analyze_failed request_id=%s error=%s", req_id, exc)
             raise HTTPException(

@@ -198,7 +198,7 @@ class UserContext(StrictModel):
 
 class PipelineMeta(StrictModel):
     request_id: str
-    pipeline_provider: Literal["mock", "openai_compatible", "anthropic"]
+    pipeline_provider: Literal["mock", "openai_compatible", "anthropic", "hybrid"]
     model: str
     step1_model: str = ""
     step2_model: str = ""

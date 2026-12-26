@@ -97,6 +97,7 @@ class Settings:
     anthropic_step1_output_cost_per_1m: float = 0.50
     anthropic_until_date: str = "2026-12-31"
     vlm_force_provider: str = ""
+    hybrid_enabled: bool = True
 
 
 def load_settings(*, env_file: Path | None = None) -> Settings:
@@ -224,6 +225,7 @@ def load_settings(*, env_file: Path | None = None) -> Settings:
         ),
         anthropic_until_date=os.getenv("ANTHROPIC_UNTIL_DATE", "2026-12-31").strip(),
         vlm_force_provider=os.getenv("VLM_FORCE_PROVIDER", "").strip().lower(),
+        hybrid_enabled=_parse_bool(os.getenv("HYBRID_ENABLED", ""), default=True),
     )
     return settings
 
@@ -253,3 +255,20 @@ def is_anthropic_active(settings: Settings, *, today_utc: date | None = None) ->
         return False
     current = today_utc or datetime.now(UTC).date()
     return current <= cutoff
+
+
+def is_hybrid_active(settings: Settings, *, today_utc: date | None = None) -> bool:
+    """Return True when the 3-stage selective hybrid (Haiku -> Gemini -> Opus) should run.
+
+    Automatically falls back to pure Gemini after ANTHROPIC_UNTIL_DATE (or if Anthropic key absent),
+    and falls back to pure Anthropic if Gemini key is absent.
+    """
+    if settings.vlm_force_provider in {"gemini", "anthropic"}:
+        return False
+    if settings.vlm_force_provider == "hybrid":
+        return bool(settings.anthropic_api_key and settings.vlm_api_key)
+    if not settings.hybrid_enabled:
+        return False
+    if settings.vlm_provider != "openai_compatible" or not settings.vlm_api_key:
+        return False
+    return is_anthropic_active(settings, today_utc=today_utc)
