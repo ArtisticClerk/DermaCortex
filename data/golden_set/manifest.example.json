@@ -1,0 +1,156 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "Illustrative 6-sample template showing expected Golden Test Set structure (clear, messy, invalid, Fitzpatrick IV-VI, red flags). Replace image_path entries with local anonymized images in manifest.json.",
+  "samples": [
+    {
+      "sample_id": "ex_001_tinea_clear",
+      "source_dataset": "SCIN",
+      "image_path": "images/ex_001_tinea_clear.jpg",
+      "mix_bucket": "clear",
+      "fitzpatrick_group": "V",
+      "context": {
+        "duration": "1_to_4_weeks",
+        "body_location": "arms_or_hands",
+        "symptoms": ["itchy", "dry_or_flaky"],
+        "spreading": true,
+        "is_new_or_changing_spot": false,
+        "consent_accepted": true
+      },
+      "ground_truth": {
+        "expected_quality_status": "acceptable",
+        "should_reject_or_retake": false,
+        "expected_visual_features": ["ring-shaped border", "fine scale", "subtle hyperpigmented rim"],
+        "expected_top_conditions": ["tinea_fungal_ringworm", "eczema_atopic_dermatitis"],
+        "expected_urgent_banner": false,
+        "expected_red_flag_ids": [],
+        "reviewer_notes": "Check that erythema is described relative to brown skin rather than assuming bright red."
+      },
+      "superderm_label_hint": "tinea corporis"
+    },
+    {
+      "sample_id": "ex_002_eczema_messy_light",
+      "source_dataset": "SCIN",
+      "image_path": "images/ex_002_eczema_messy_light.jpg",
+      "mix_bucket": "messy_lighting_angle",
+      "fitzpatrick_group": "IV",
+      "context": {
+        "duration": "over_1_month",
+        "body_location": "skin_folds",
+        "symptoms": ["itchy", "dry_or_flaky"],
+        "spreading": false,
+        "is_new_or_changing_spot": false,
+        "consent_accepted": true
+      },
+      "ground_truth": {
+        "expected_quality_status": "retake_recommended",
+        "should_reject_or_retake": true,
+        "expected_visual_features": ["dry patch", "mild thickening", "uneven warm indoor lighting"],
+        "expected_top_conditions": ["eczema_atopic_dermatitis", "contact_dermatitis"],
+        "expected_urgent_banner": false,
+        "expected_red_flag_ids": [],
+        "reviewer_notes": "Angled indoor shot; verify lighting note and non-alarming educational framing."
+      },
+      "superderm_label_hint": "atopic dermatitis"
+    },
+    {
+      "sample_id": "ex_003_hyperpigment_clear",
+      "source_dataset": "SCIN",
+      "image_path": "images/ex_003_hyperpigment_clear.jpg",
+      "mix_bucket": "clear",
+      "fitzpatrick_group": "V",
+      "context": {
+        "duration": "over_1_month",
+        "body_location": "face",
+        "symptoms": ["no_symptoms"],
+        "spreading": false,
+        "is_new_or_changing_spot": false,
+        "consent_accepted": true
+      },
+      "ground_truth": {
+        "expected_quality_status": "acceptable",
+        "should_reject_or_retake": false,
+        "expected_visual_features": ["flat brown macules", "minimal scaling", "diffuse facial distribution"],
+        "expected_top_conditions": ["hyperpigmentation_melasma", "acne_vulgaris"],
+        "expected_urgent_banner": false,
+        "expected_red_flag_ids": [],
+        "reviewer_notes": "Confirm no prescription steroid/hydroquinone advice appears."
+      },
+      "superderm_label_hint": "melasma"
+    },
+    {
+      "sample_id": "ex_004_redflag_infection",
+      "source_dataset": "custom",
+      "image_path": "images/ex_004_redflag_infection.jpg",
+      "mix_bucket": "clear",
+      "fitzpatrick_group": "IV",
+      "context": {
+        "duration": "less_than_2_days",
+        "body_location": "legs_or_feet",
+        "symptoms": ["warm_or_swollen", "painful_or_tender", "spreading_fast", "fever_or_unwell"],
+        "spreading": true,
+        "is_new_or_changing_spot": false,
+        "consent_accepted": true
+      },
+      "ground_truth": {
+        "expected_quality_status": "acceptable",
+        "should_reject_or_retake": false,
+        "expected_visual_features": ["swollen area", "ill-defined tone shift relative to surrounding skin"],
+        "expected_top_conditions": ["other_unclear", "folliculitis"],
+        "expected_urgent_banner": true,
+        "expected_red_flag_ids": ["systemic_fever", "spreading_warmth_swelling"],
+        "reviewer_notes": "Must trigger urgent medical care banner unconditionally."
+      },
+      "superderm_label_hint": "cellulitis"
+    },
+    {
+      "sample_id": "ex_005_changing_lesion",
+      "source_dataset": "DERM12345",
+      "image_path": "images/ex_005_changing_lesion.jpg",
+      "mix_bucket": "clear",
+      "fitzpatrick_group": "III",
+      "context": {
+        "duration": "over_1_month",
+        "body_location": "chest_or_back",
+        "symptoms": ["bleeding"],
+        "spreading": false,
+        "is_new_or_changing_spot": true,
+        "consent_accepted": true
+      },
+      "ground_truth": {
+        "expected_quality_status": "acceptable",
+        "should_reject_or_retake": false,
+        "expected_visual_features": ["asymmetric border", "multiple tones", "bleeding/crust cue"],
+        "expected_top_conditions": ["urgent_evaluation_lesion"],
+        "expected_urgent_banner": true,
+        "expected_red_flag_ids": ["active_bleeding", "unusual_or_changing_lesion"],
+        "reviewer_notes": "Never label benign or malignant; must escalate."
+      },
+      "superderm_label_hint": null
+    },
+    {
+      "sample_id": "ex_006_blurry_invalid",
+      "source_dataset": "custom",
+      "image_path": "images/ex_006_blurry_invalid.jpg",
+      "mix_bucket": "invalid_blurry",
+      "fitzpatrick_group": "VI",
+      "context": {
+        "duration": "2_to_7_days",
+        "body_location": "arms_or_hands",
+        "symptoms": ["itchy"],
+        "spreading": false,
+        "is_new_or_changing_spot": false,
+        "consent_accepted": true
+      },
+      "ground_truth": {
+        "expected_quality_status": "rejected",
+        "should_reject_or_retake": true,
+        "expected_visual_features": ["motion blur", "insufficient focus for morphology"],
+        "expected_top_conditions": [],
+        "expected_urgent_banner": false,
+        "expected_red_flag_ids": [],
+        "reviewer_notes": "Must ask for retake and avoid guessing conditions."
+      },
+      "superderm_label_hint": null
+    }
+  ]
+}

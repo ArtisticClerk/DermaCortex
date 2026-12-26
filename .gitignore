@@ -1,0 +1,40 @@
+# Secrets & local config
+.env
+.env.local
+.env.*.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dev-dist/
+frontend/tsconfig.tsbuildinfo
+
+# Datasets & local artifacts (never commit patient/dataset photos or benchmark outputs)
+data/golden_set/images/*
+!data/golden_set/images/.gitkeep
+data/golden_set/manifest.json
+data/golden_set/scin_manifest_draft.json
+data/golden_set/scin_raw/
+data/golden_set/top5_verified/
+data/golden_set/top5_contact_sheets/
+data/golden_set/top5_candidates/
+data/golden_set/top5_verified_manifest.json
+data/golden_set/eval_250_all15/
+data/golden_set/eval_250_all15_manifest.json
+data/golden_set/eval_13buckets_manifest.json
+backend/benchmark_reports/
+*.parquet
+*.h5
+*.keras
+
+# OS
+.DS_Store

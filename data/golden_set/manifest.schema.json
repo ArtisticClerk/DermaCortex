@@ -1,0 +1,248 @@
+{
+  "$defs": {
+    "GoldenGroundTruth": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_quality_status": {
+          "enum": [
+            "acceptable",
+            "retake_recommended",
+            "rejected"
+          ],
+          "title": "Expected Quality Status",
+          "type": "string"
+        },
+        "should_reject_or_retake": {
+          "title": "Should Reject Or Retake",
+          "type": "boolean"
+        },
+        "expected_visual_features": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Expected Visual Features",
+          "type": "array"
+        },
+        "expected_top_conditions": {
+          "items": {
+            "enum": [
+              "contact_dermatitis",
+              "pityriasis_versicolor",
+              "tinea_fungal_ringworm",
+              "xerosis_dry_skin",
+              "acne_vulgaris",
+              "folliculitis",
+              "urticaria_hives",
+              "eczema_atopic_dermatitis",
+              "insect_bite_papular_urticaria",
+              "hyperpigmentation_melasma",
+              "psoriasis",
+              "normal_skin",
+              "other_unclear"
+            ],
+            "type": "string"
+          },
+          "title": "Expected Top Conditions",
+          "type": "array"
+        },
+        "expected_urgent_banner": {
+          "default": false,
+          "title": "Expected Urgent Banner",
+          "type": "boolean"
+        },
+        "expected_red_flag_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Red Flag Ids",
+          "type": "array"
+        },
+        "reviewer_notes": {
+          "default": "",
+          "title": "Reviewer Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_quality_status",
+        "should_reject_or_retake",
+        "expected_visual_features"
+      ],
+      "title": "GoldenGroundTruth",
+      "type": "object"
+    },
+    "GoldenSample": {
+      "additionalProperties": false,
+      "properties": {
+        "sample_id": {
+          "maxLength": 64,
+          "minLength": 2,
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "source_dataset": {
+          "enum": [
+            "SCIN",
+            "BCN20000",
+            "DERM12345",
+            "synthetic_smoke",
+            "custom"
+          ],
+          "title": "Source Dataset",
+          "type": "string"
+        },
+        "image_path": {
+          "minLength": 1,
+          "title": "Image Path",
+          "type": "string"
+        },
+        "mix_bucket": {
+          "enum": [
+            "clear",
+            "messy_lighting_angle",
+            "invalid_blurry"
+          ],
+          "title": "Mix Bucket",
+          "type": "string"
+        },
+        "fitzpatrick_group": {
+          "default": "unknown",
+          "enum": [
+            "I-II",
+            "III",
+            "IV",
+            "V",
+            "VI",
+            "unknown"
+          ],
+          "title": "Fitzpatrick Group",
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/$defs/UserContext"
+        },
+        "ground_truth": {
+          "$ref": "#/$defs/GoldenGroundTruth"
+        },
+        "superderm_label_hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Superderm Label Hint"
+        }
+      },
+      "required": [
+        "sample_id",
+        "source_dataset",
+        "image_path",
+        "mix_bucket",
+        "ground_truth"
+      ],
+      "title": "GoldenSample",
+      "type": "object"
+    },
+    "UserContext": {
+      "additionalProperties": false,
+      "properties": {
+        "duration": {
+          "default": "unsure",
+          "enum": [
+            "less_than_2_days",
+            "2_to_7_days",
+            "1_to_4_weeks",
+            "over_1_month",
+            "unsure"
+          ],
+          "title": "Duration",
+          "type": "string"
+        },
+        "body_location": {
+          "default": "other",
+          "enum": [
+            "face",
+            "scalp_or_neck",
+            "chest_or_back",
+            "arms_or_hands",
+            "legs_or_feet",
+            "skin_folds",
+            "other"
+          ],
+          "title": "Body Location",
+          "type": "string"
+        },
+        "symptoms": {
+          "items": {
+            "enum": [
+              "itchy",
+              "painful_or_tender",
+              "dry_or_flaky",
+              "warm_or_swollen",
+              "oozing_or_crusting",
+              "spreading_fast",
+              "bleeding",
+              "fever_or_unwell",
+              "face_lip_swelling",
+              "blistering",
+              "no_symptoms"
+            ],
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Symptoms",
+          "type": "array"
+        },
+        "spreading": {
+          "default": false,
+          "title": "Spreading",
+          "type": "boolean"
+        },
+        "is_new_or_changing_spot": {
+          "default": false,
+          "title": "Is New Or Changing Spot",
+          "type": "boolean"
+        },
+        "consent_accepted": {
+          "default": true,
+          "title": "Consent Accepted",
+          "type": "boolean"
+        }
+      },
+      "title": "UserContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "manifest_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Manifest Version",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "samples": {
+      "items": {
+        "$ref": "#/$defs/GoldenSample"
+      },
+      "minItems": 1,
+      "title": "Samples",
+      "type": "array"
+    }
+  },
+  "required": [
+    "description",
+    "samples"
+  ],
+  "title": "GoldenManifest",
+  "type": "object"
+}

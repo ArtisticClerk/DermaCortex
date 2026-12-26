@@ -1,0 +1,491 @@
+{
+  "$defs": {
+    "ImageQuality": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "acceptable",
+            "retake_recommended",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "lighting": {
+          "enum": [
+            "adequate",
+            "too_dark",
+            "overexposed",
+            "uneven_glare"
+          ],
+          "title": "Lighting",
+          "type": "string"
+        },
+        "focus": {
+          "enum": [
+            "sharp",
+            "slightly_soft",
+            "blurry"
+          ],
+          "title": "Focus",
+          "type": "string"
+        },
+        "framing": {
+          "enum": [
+            "good",
+            "too_far",
+            "too_close_or_cropped",
+            "non_skin_or_obscured"
+          ],
+          "title": "Framing",
+          "type": "string"
+        },
+        "issues": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Issues",
+          "type": "array"
+        },
+        "retake_tips": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Retake Tips",
+          "type": "array"
+        },
+        "metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImageStats"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "status",
+        "lighting",
+        "focus",
+        "framing"
+      ],
+      "title": "ImageQuality",
+      "type": "object"
+    },
+    "ImageStats": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "brightness_mean": {
+          "maximum": 255.0,
+          "minimum": 0.0,
+          "title": "Brightness Mean",
+          "type": "number"
+        },
+        "contrast_std": {
+          "minimum": 0.0,
+          "title": "Contrast Std",
+          "type": "number"
+        },
+        "sharpness_score": {
+          "minimum": 0.0,
+          "title": "Sharpness Score",
+          "type": "number"
+        },
+        "exif_stripped": {
+          "default": true,
+          "title": "Exif Stripped",
+          "type": "boolean"
+        },
+        "encoded_bytes": {
+          "minimum": 1,
+          "title": "Encoded Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "brightness_mean",
+        "contrast_std",
+        "sharpness_score",
+        "encoded_bytes"
+      ],
+      "title": "ImageStats",
+      "type": "object"
+    },
+    "PipelineMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "pipeline_provider": {
+          "enum": [
+            "mock",
+            "openai_compatible"
+          ],
+          "title": "Pipeline Provider",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "step1_model": {
+          "default": "",
+          "title": "Step1 Model",
+          "type": "string"
+        },
+        "step2_model": {
+          "default": "",
+          "title": "Step2 Model",
+          "type": "string"
+        },
+        "service_tier": {
+          "default": "standard",
+          "title": "Service Tier",
+          "type": "string"
+        },
+        "escalated_to_primary": {
+          "default": false,
+          "title": "Escalated To Primary",
+          "type": "boolean"
+        },
+        "step2_received_image": {
+          "default": false,
+          "title": "Step2 Received Image",
+          "type": "boolean"
+        },
+        "escalation_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Escalation Reasons",
+          "type": "array"
+        },
+        "step1_latency_ms": {
+          "minimum": 0,
+          "title": "Step1 Latency Ms",
+          "type": "integer"
+        },
+        "step2_latency_ms": {
+          "minimum": 0,
+          "title": "Step2 Latency Ms",
+          "type": "integer"
+        },
+        "total_latency_ms": {
+          "minimum": 0,
+          "title": "Total Latency Ms",
+          "type": "integer"
+        },
+        "prompt_tokens": {
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "completion_tokens": {
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "estimated_cost_usd": {
+          "minimum": 0.0,
+          "title": "Estimated Cost Usd",
+          "type": "number"
+        },
+        "safety_overrides_applied": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Safety Overrides Applied",
+          "type": "array"
+        },
+        "schema_repaired": {
+          "default": false,
+          "title": "Schema Repaired",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request_id",
+        "pipeline_provider",
+        "model",
+        "step1_latency_ms",
+        "step2_latency_ms",
+        "total_latency_ms",
+        "prompt_tokens",
+        "completion_tokens",
+        "estimated_cost_usd"
+      ],
+      "title": "PipelineMeta",
+      "type": "object"
+    },
+    "PossibleCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "category_id": {
+          "enum": [
+            "contact_dermatitis",
+            "pityriasis_versicolor",
+            "tinea_fungal_ringworm",
+            "xerosis_dry_skin",
+            "acne_vulgaris",
+            "folliculitis",
+            "urticaria_hives",
+            "eczema_atopic_dermatitis",
+            "insect_bite_papular_urticaria",
+            "hyperpigmentation_melasma",
+            "psoriasis",
+            "normal_skin",
+            "other_unclear"
+          ],
+          "title": "Category Id",
+          "type": "string"
+        },
+        "display_label": {
+          "maxLength": 120,
+          "minLength": 2,
+          "title": "Display Label",
+          "type": "string"
+        },
+        "confidence_tier": {
+          "enum": [
+            "low",
+            "moderate"
+          ],
+          "title": "Confidence Tier",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 280,
+          "minLength": 3,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "educational_summary": {
+          "maxLength": 360,
+          "minLength": 3,
+          "title": "Educational Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category_id",
+        "display_label",
+        "confidence_tier",
+        "rationale",
+        "educational_summary"
+      ],
+      "title": "PossibleCondition",
+      "type": "object"
+    },
+    "RedFlagDetected": {
+      "additionalProperties": false,
+      "properties": {
+        "flag_id": {
+          "maxLength": 64,
+          "minLength": 2,
+          "title": "Flag Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Label",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "image",
+            "user_context",
+            "both"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "action_note": {
+          "maxLength": 240,
+          "minLength": 5,
+          "title": "Action Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "flag_id",
+        "label",
+        "source",
+        "action_note"
+      ],
+      "title": "RedFlagDetected",
+      "type": "object"
+    },
+    "VisualFeatures": {
+      "additionalProperties": false,
+      "properties": {
+        "skin_area_visible": {
+          "title": "Skin Area Visible",
+          "type": "boolean"
+        },
+        "visible_body_region": {
+          "default": "unclear",
+          "enum": [
+            "face",
+            "scalp_or_neck",
+            "chest_or_back",
+            "arms_or_hands",
+            "legs_or_feet",
+            "skin_folds",
+            "other",
+            "unclear"
+          ],
+          "title": "Visible Body Region",
+          "type": "string"
+        },
+        "morphology": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Morphology",
+          "type": "string"
+        },
+        "border": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Border",
+          "type": "string"
+        },
+        "color_relative_to_skin": {
+          "maxLength": 220,
+          "minLength": 1,
+          "title": "Color Relative To Skin",
+          "type": "string"
+        },
+        "scaling_or_crust": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Scaling Or Crust",
+          "type": "string"
+        },
+        "distribution": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Distribution",
+          "type": "string"
+        },
+        "visual_red_flag_cues": {
+          "items": {
+            "enum": [
+              "active_bleeding",
+              "purulent_oozing_crusting",
+              "extensive_blistering",
+              "marked_asymmetry_or_multi_tone",
+              "rapid_necrosis_or_severe_swelling"
+            ],
+            "type": "string"
+          },
+          "title": "Visual Red Flag Cues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "skin_area_visible",
+        "morphology",
+        "border",
+        "color_relative_to_skin",
+        "scaling_or_crust",
+        "distribution"
+      ],
+      "title": "VisualFeatures",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Final locked output schema returned to clients, benchmarks, and clinician review.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "positioning_notice": {
+      "default": "This tool provides automated visual skin observations and general educational considerations only. It is not a medical diagnosis, does not rule out serious conditions, and does not recommend medications. Consult a qualified dermatologist or doctor\u2014and seek urgent medical care if you notice red-flag symptoms.",
+      "title": "Positioning Notice",
+      "type": "string"
+    },
+    "image_quality": {
+      "$ref": "#/$defs/ImageQuality"
+    },
+    "visual_features": {
+      "$ref": "#/$defs/VisualFeatures"
+    },
+    "possible_conditions": {
+      "items": {
+        "$ref": "#/$defs/PossibleCondition"
+      },
+      "maxItems": 3,
+      "title": "Possible Conditions",
+      "type": "array"
+    },
+    "urgency_level": {
+      "enum": [
+        "self_care_observation",
+        "routine_dermatologist",
+        "prompt_dermatologist",
+        "urgent_medical_care"
+      ],
+      "title": "Urgency Level",
+      "type": "string"
+    },
+    "red_flags_detected": {
+      "items": {
+        "$ref": "#/$defs/RedFlagDetected"
+      },
+      "title": "Red Flags Detected",
+      "type": "array"
+    },
+    "questions_for_doctor": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Questions For Doctor",
+      "type": "array"
+    },
+    "next_steps": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Next Steps",
+      "type": "array"
+    },
+    "meta": {
+      "$ref": "#/$defs/PipelineMeta"
+    }
+  },
+  "required": [
+    "image_quality",
+    "visual_features",
+    "urgency_level",
+    "meta"
+  ],
+  "title": "SkinTriageResult",
+  "type": "object"
+}
