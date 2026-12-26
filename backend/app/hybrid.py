@@ -246,6 +246,17 @@ async def run_hybrid_triage_pipeline(
 
     # Short-circuit on unusable rejected image
     if quality.status == "rejected":
+        if red_flags:
+            overrides.append("red_flag_preserved_on_rejected_image")
+        next_steps = [
+            "Retake the photo in bright, even natural light with the phone steady and flash off.",
+            "Include a small border of surrounding skin so tone contrast is clear.",
+        ]
+        if red_flags:
+            next_steps.insert(
+                0,
+                "Because you reported or showed potential warning signs, seek in-person care even before retaking a photo.",
+            )
         return SkinTriageResult(
             positioning_notice=POSITIONING_NOTICE,
             image_quality=quality,
@@ -255,11 +266,9 @@ async def run_hybrid_triage_pipeline(
             red_flags_detected=red_flags,
             questions_for_doctor=[
                 "Could you evaluate this area in person since the photo was unclear?",
-                "What lighting helps best for a follow-up photo?",
+                "What lighting or angle helps you assess skin changes best during tele-consultation?",
             ],
-            next_steps=[
-                "Retake the photo in bright, even natural light with the camera steady and flash off."
-            ],
+            next_steps=next_steps,
             meta=PipelineMeta(
                 request_id=req_id,
                 pipeline_provider="hybrid",
@@ -421,11 +430,22 @@ async def run_hybrid_triage_pipeline(
 
     if opus_outcome is None:
         tag = opus_fallback_tag or "hybrid:skipped_non_escalated"
+        final_overrides = [*overrides, tag]
+        final_steps = list(gem_steps)
+        if gem_urg == "urgent_medical_care":
+            emergency_note = (
+                "In India, call 112 / 108 (or your local emergency number) right away for severe "
+                "swelling, breathing trouble, high fever, or rapidly worsening pain."
+            )
+            if not any("112" in s for s in final_steps):
+                final_steps = [emergency_note, *final_steps[:3]]
+            final_overrides.append("regional_emergency_cue")
         return gemini_result.model_copy(
             update={
+                "next_steps": final_steps,
                 "meta": gemini_result.meta.model_copy(
-                    update={"safety_overrides_applied": [*overrides, tag]}
-                )
+                    update={"safety_overrides_applied": final_overrides}
+                ),
             }
         )
 
@@ -441,18 +461,23 @@ async def run_hybrid_triage_pipeline(
             service_tier="standard",
         )
     )
+    opus_overrides: list[str] = []
     opus_conds, opus_urg = enforce_conditions_and_urgency(
         conditions=opus_raw.possible_conditions,
         draft_urgency=opus_raw.urgency_level,
         red_flags=red_flags,
         red_flag_floor=red_flag_floor,
-        overrides=[],
+        overrides=opus_overrides,
         profile=ANTHROPIC_PROFILE,
     )
-    opus_q = [sanitize_text(q, overrides) for q in opus_raw.questions_for_doctor[:5]]
-    opus_steps = [sanitize_text(s, overrides) for s in opus_raw.next_steps[:4]]
+    opus_q = [sanitize_text(q, opus_overrides) for q in opus_raw.questions_for_doctor[:5]]
+    opus_steps = [sanitize_text(s, opus_overrides) for s in opus_raw.next_steps[:4]]
 
-    merged_overrides = [*overrides, f"hybrid:parallel_opus:{','.join(parallel_reasons)}"]
+    merged_overrides = [
+        *overrides,
+        *(f"opus:{tag}" for tag in opus_overrides),
+        f"hybrid:parallel_opus:{','.join(parallel_reasons)}",
+    ]
     merged_conds, merged_urg, merged_q, merged_steps = merge_gemini_and_opus(
         gemini_result=gemini_result,
         opus_conditions=opus_conds,

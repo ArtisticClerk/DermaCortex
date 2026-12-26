@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import defaultdict, deque
+from datetime import UTC, date, datetime
 from typing import Protocol
 
 logger = logging.getLogger(__name__)
@@ -77,3 +78,29 @@ def build_rate_limiter(*, redis_url: str, max_requests: int) -> RateLimiter:
         logger.info("Using RedisRateLimiter (distributed fixed window, %d req/min).", max_requests)
         return RedisRateLimiter(cleaned, max_requests=max_requests, window_seconds=60)
     return InMemoryRateLimiter(max_requests=max_requests, window_seconds=60.0)
+
+
+class DailyQuotaGuard:
+    """Process-local UTC-day global scan ceiling (protects API spend across all IPs)."""
+
+    def __init__(self, max_daily_scans: int) -> None:
+        self._max_daily_scans = max(1, max_daily_scans)
+        self._day: date = datetime.now(UTC).date()
+        self._count = 0
+
+    def _roll_if_new_day(self) -> None:
+        today = datetime.now(UTC).date()
+        if today != self._day:
+            self._day = today
+            self._count = 0
+
+    def remaining(self) -> int:
+        self._roll_if_new_day()
+        return max(0, self._max_daily_scans - self._count)
+
+    def try_consume(self) -> bool:
+        self._roll_if_new_day()
+        if self._count >= self._max_daily_scans:
+            return False
+        self._count += 1
+        return True

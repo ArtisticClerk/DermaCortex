@@ -86,6 +86,8 @@ class Settings:
     rate_limit_requests_per_minute: int
     trust_proxy_headers: bool
     redis_url: str = ""
+    demo_access_code: str = ""
+    max_daily_scans: int = 100
     # Path B: Anthropic VLM with date-gated auto-fallback to Gemini after Dec 31, 2026
     anthropic_enabled: bool = True
     anthropic_api_key: str = ""
@@ -203,6 +205,10 @@ def load_settings(*, env_file: Path | None = None) -> Settings:
         ),
         trust_proxy_headers=_parse_bool(os.getenv("TRUST_PROXY_HEADERS", ""), default=False),
         redis_url=os.getenv("REDIS_URL", "").strip(),
+        demo_access_code=os.getenv("DEMO_ACCESS_CODE", "").strip(),
+        max_daily_scans=_parse_int(
+            "MAX_DAILY_SCANS", os.getenv("MAX_DAILY_SCANS", ""), 100, minimum=1
+        ),
         anthropic_enabled=_parse_bool(os.getenv("ANTHROPIC_ENABLED", ""), default=True),
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY", "").strip(),
         anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-opus-5-6").strip() or "claude-opus-5-6",

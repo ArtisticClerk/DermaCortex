@@ -22,7 +22,7 @@ const URGENT_PATTERNS = [
 
 export function ScopeDrawer({ summaryLabel }: { summaryLabel: string }) {
   return (
-    <details className="dc-card group mb-4 overflow-hidden">
+    <details className="dc-card group mb-3 overflow-hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--ink-secondary)] transition hover:bg-[var(--surface-elevated)] hover:text-[var(--ink-primary)]">
         <span className="inline-flex items-center gap-2">
           <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -35,7 +35,7 @@ export function ScopeDrawer({ summaryLabel }: { summaryLabel: string }) {
       </summary>
       <div className="border-t border-[var(--border-soft)] bg-[var(--surface-elevated)] px-4 py-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
         <p className="font-semibold text-[var(--ink-primary)]">
-          This POC demo screens for these 11 common visual patterns:
+          Screens for these 11 common visual patterns:
         </p>
         <ul className="mt-2.5 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
           {COMMON_PATTERNS.map((label) => (

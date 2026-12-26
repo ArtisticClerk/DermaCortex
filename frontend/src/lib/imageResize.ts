@@ -42,13 +42,25 @@ function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Promise<B
   });
 }
 
+const SUPPORTED_EXT_RE = /\.(jpe?g|png|webp|heic|heif)$/i;
+const HEIC_EXT_RE = /\.(heic|heif)$/i;
+
+export function isSupportedImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || SUPPORTED_EXT_RE.test(file.name);
+}
+
+export function isHeicFile(file: File): boolean {
+  return /^image\/hei[cf]$/i.test(file.type) || HEIC_EXT_RE.test(file.name);
+}
+
 /**
  * Resize an uploaded photo to at most 1024px on the longest edge and re-encode as JPEG.
  * Drawing onto a fresh canvas strips camera EXIF/GPS metadata client-side before upload.
+ * Falls back to raw HEIC bytes when the browser cannot decode HEIC natively (server converts).
  */
 export async function resizeImageForUpload(file: File): Promise<ResizedImage> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Please choose a JPEG, PNG, or WebP photo.');
+  if (!isSupportedImageFile(file)) {
+    throw new Error('Please choose a JPEG, PNG, WebP, or HEIC photo.');
   }
 
   let source: ImageBitmap | HTMLImageElement;
@@ -56,24 +68,42 @@ export async function resizeImageForUpload(file: File): Promise<ResizedImage> {
   let srcHeight: number;
   let cleanup: (() => void) | null = null;
 
-  if ('createImageBitmap' in window) {
-    try {
-      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      source = bitmap;
-      srcWidth = bitmap.width;
-      srcHeight = bitmap.height;
-      cleanup = () => bitmap.close();
-    } catch {
+  try {
+    if ('createImageBitmap' in window) {
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        source = bitmap;
+        srcWidth = bitmap.width;
+        srcHeight = bitmap.height;
+        cleanup = () => bitmap.close();
+      } catch {
+        const img = await loadFallbackImage(file);
+        source = img;
+        srcWidth = img.naturalWidth;
+        srcHeight = img.naturalHeight;
+      }
+    } else {
       const img = await loadFallbackImage(file);
       source = img;
       srcWidth = img.naturalWidth;
       srcHeight = img.naturalHeight;
     }
-  } else {
-    const img = await loadFallbackImage(file);
-    source = img;
-    srcWidth = img.naturalWidth;
-    srcHeight = img.naturalHeight;
+  } catch {
+    if (isHeicFile(file)) {
+      if (file.size > MAX_CLIENT_BYTES) {
+        throw new Error(
+          'HEIC photo exceeds 3 MB and cannot be resized in this browser. Convert to JPEG or take a closer photo.',
+        );
+      }
+      return {
+        blob: file,
+        filename: file.name || 'skin_check.heic',
+        width: 0,
+        height: 0,
+        originalBytes: file.size,
+      };
+    }
+    throw new Error('Could not decode selected image file. Please try JPEG, PNG, or WebP.');
   }
 
   try {

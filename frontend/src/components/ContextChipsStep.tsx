@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
 import { useId } from 'react';
 import type { CopyBundle } from '../lib/i18n';
 import {
@@ -39,6 +39,11 @@ export function ContextChipsStep({
 }: ContextChipsStepProps) {
   const headingId = useId();
   const noteId = useId();
+  const optionalFilledCount =
+    (context.age_band !== 'unspecified' ? 1 : 0) +
+    context.prior_treatments.length +
+    context.exposures.length +
+    (context.free_text_note.trim() ? 1 : 0);
 
   const toggleSymptom = (value: SymptomChip) => {
     const current = new Set(context.symptoms);
@@ -258,115 +263,10 @@ export function ContextChipsStep({
             </div>
           </fieldset>
 
-          <fieldset className="mt-5">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-              04 · Age Band
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {AGE_BAND_OPTIONS.map((opt) => {
-                const checked = context.age_band === opt.value;
-                return (
-                  <label
-                    key={opt.value}
-                    className={`inline-flex cursor-pointer items-center rounded-md border px-3.5 py-2 text-sm font-medium transition ${
-                      checked
-                        ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="age_band"
-                      value={opt.value}
-                      checked={checked}
-                      onChange={() => onChange({ ...context, age_band: opt.value as AgeBand })}
-                      className="sr-only"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <fieldset className="mt-5">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-              05 · Treatments Already Tried
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {PRIOR_TREATMENT_OPTIONS.map((opt) => {
-                const checked = context.prior_treatments.includes(opt.value);
-                const cls = checked
-                  ? opt.caution
-                    ? 'dc-alert-warn'
-                    : 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]';
-                return (
-                  <label
-                    key={opt.value}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium transition ${cls}`}
-                  >
-                    <input
-                      type="checkbox"
-                      name="prior_treatments"
-                      value={opt.value}
-                      checked={checked}
-                      onChange={() => toggleTreatment(opt.value)}
-                      className="sr-only"
-                    />
-                    {opt.caution && (
-                      <AlertTriangle
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: checked ? 'var(--warn-icon)' : 'var(--ink-secondary)' }}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{opt.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-            {context.prior_treatments.includes('otc_steroid_cream') && (
-              <p className="mt-2 text-xs text-[var(--ink-secondary)]">
-                Note: OTC steroid creams can temporarily fade redness and mask fungal ringworm
-                (<em>tinea incognito</em>) — mention this clearly to your doctor.
-              </p>
-            )}
-          </fieldset>
-
-          <fieldset className="mt-5">
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-              06 · Recent Exposures / Triggers (Optional)
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {EXPOSURE_OPTIONS.map((opt) => {
-                const checked = context.exposures.includes(opt.value);
-                return (
-                  <label
-                    key={opt.value}
-                    className={`inline-flex cursor-pointer items-center rounded-md border px-3.5 py-2 text-sm font-medium transition ${
-                      checked
-                        ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      name="exposures"
-                      value={opt.value}
-                      checked={checked}
-                      onChange={() => toggleExposure(opt.value)}
-                      className="sr-only"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
           <fieldset className="mt-5 space-y-2.5 border-t border-[var(--border-soft)] pt-5">
-            <legend className="visually-hidden">Change flags</legend>
+            <legend className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+              04 · Key Changes
+            </legend>
             <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-soft)] bg-[var(--surface-elevated)] px-4 py-3 text-sm font-medium text-[var(--ink-primary)]">
               <span>Spreading or growing noticeably?</span>
               <input
@@ -426,27 +326,151 @@ export function ContextChipsStep({
             )}
           </fieldset>
 
-          {/* Optional short context note */}
-          <div className="mt-5">
-            <label
-              htmlFor={noteId}
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
-            >
-              07 · Short Note (Optional, avoid names/phone numbers)
-            </label>
-            <textarea
-              id={noteId}
-              rows={2}
-              maxLength={280}
-              value={context.free_text_note}
-              onChange={(e) => onChange({ ...context, free_text_note: e.target.value })}
-              placeholder="e.g., Started 4 days ago after a new laundry detergent..."
-              className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
-            />
-            <p className="mt-1 text-right text-xs text-[var(--ink-secondary)] tabular-nums">
-              {context.free_text_note.length} / 280
-            </p>
-          </div>
+          {/* Collapsible Secondary History Disclosure (keeps mobile happy-path fast) */}
+          <details className="group mt-5 overflow-hidden rounded-md border border-[var(--border-soft)] bg-[var(--surface-elevated)]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
+              <span>More History (Optional — Improves Accuracy)</span>
+              <span className="inline-flex shrink-0 items-center gap-2 text-[var(--ink-secondary)] tabular-nums">
+                <span>
+                  {optionalFilledCount > 0 ? `${optionalFilledCount} added` : 'Optional'}
+                </span>
+                <ChevronDown
+                  className="h-4 w-4 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </span>
+            </summary>
+
+            <div className="space-y-5 border-t border-[var(--border-soft)] bg-[var(--surface-card)] p-4">
+              <fieldset>
+                <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+                  Age Band
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {AGE_BAND_OPTIONS.map((opt) => {
+                    const checked = context.age_band === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`inline-flex cursor-pointer items-center rounded-md border px-3.5 py-2 text-sm font-medium transition ${
+                          checked
+                            ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="age_band"
+                          value={opt.value}
+                          checked={checked}
+                          onChange={() => onChange({ ...context, age_band: opt.value as AgeBand })}
+                          className="sr-only"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+                  Treatments Already Tried
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {PRIOR_TREATMENT_OPTIONS.map((opt) => {
+                    const checked = context.prior_treatments.includes(opt.value);
+                    const cls = checked
+                      ? opt.caution
+                        ? 'dc-alert-warn'
+                        : 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]';
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium transition ${cls}`}
+                      >
+                        <input
+                          type="checkbox"
+                          name="prior_treatments"
+                          value={opt.value}
+                          checked={checked}
+                          onChange={() => toggleTreatment(opt.value)}
+                          className="sr-only"
+                        />
+                        {opt.caution && (
+                          <AlertTriangle
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: checked ? 'var(--warn-icon)' : 'var(--ink-secondary)' }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {context.prior_treatments.includes('otc_steroid_cream') && (
+                  <p className="mt-2 text-xs text-[var(--ink-secondary)]">
+                    Note: OTC steroid creams can temporarily fade redness and mask fungal ringworm
+                    (<em>tinea incognito</em>) — mention this clearly to your doctor.
+                  </p>
+                )}
+              </fieldset>
+
+              <fieldset>
+                <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+                  Recent Exposures / Triggers
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {EXPOSURE_OPTIONS.map((opt) => {
+                    const checked = context.exposures.includes(opt.value);
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`inline-flex cursor-pointer items-center rounded-md border px-3.5 py-2 text-sm font-medium transition ${
+                          checked
+                            ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          name="exposures"
+                          value={opt.value}
+                          checked={checked}
+                          onChange={() => toggleExposure(opt.value)}
+                          className="sr-only"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div>
+                <label
+                  htmlFor={noteId}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
+                >
+                  Short Note (avoid names / phone numbers)
+                </label>
+                <textarea
+                  id={noteId}
+                  rows={2}
+                  maxLength={280}
+                  value={context.free_text_note}
+                  onChange={(e) => onChange({ ...context, free_text_note: e.target.value })}
+                  placeholder="e.g., Started 4 days ago after a new laundry detergent..."
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]"
+                />
+                <p className="mt-1 text-right text-xs text-[var(--ink-secondary)] tabular-nums">
+                  {context.free_text_note.length} / 280
+                </p>
+              </div>
+            </div>
+          </details>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button

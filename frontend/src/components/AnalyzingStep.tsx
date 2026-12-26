@@ -27,7 +27,7 @@ export function AnalyzingStep({ copy, stageLabel }: AnalyzingStepProps) {
         {copy.analyzingTitle}
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-        Running the two-tier Standard pipeline with deterministic safety screening.
+        Checking photo quality, visual markers, and safety rules in memory.
       </p>
 
       <div className="mt-6">

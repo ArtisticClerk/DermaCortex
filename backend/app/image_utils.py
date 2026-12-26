@@ -8,10 +8,13 @@ import math
 from dataclasses import dataclass
 
 from PIL import Image, ImageFilter, ImageOps, ImageStat, UnidentifiedImageError
+from pillow_heif import register_heif_opener
 
 from app.schemas import ImageStats
 
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+register_heif_opener()
+
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF", "HEIC"}
 MAX_EDGE_PX = 1024
 MIN_EDGE_PX = 160
 MAX_DECODED_PIXELS = 25_000_000  # Guard against decompression bombs
@@ -66,7 +69,7 @@ def sanitize_and_prepare_image(raw_bytes: bytes, *, max_upload_bytes: int) -> Pr
             fmt = (opened.format or "").upper()
             if fmt not in ALLOWED_FORMATS:
                 raise ImageValidationError(
-                    f"Unsupported image format {fmt or 'unknown'!r}. Use JPEG, PNG, or WebP."
+                    f"Unsupported image format {fmt or 'unknown'!r}. Use JPEG, PNG, WebP, or HEIC."
                 )
             if opened.width * opened.height > MAX_DECODED_PIXELS:
                 raise ImageValidationError("Image pixel dimensions are too large.")

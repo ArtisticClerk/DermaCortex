@@ -14,7 +14,7 @@ export default defineConfig({
         name: 'DermaCortex — Visual Skin Observations',
         short_name: 'DermaCortex',
         description:
-          'Privacy-first educational visual skin observations and dermatologist visit prep across 11 common patterns.',
+          'Privacy-first visual skin observations and dermatologist visit prep across 11 common and 3 urgent-check skin patterns.',
         theme_color: '#171a20',
         background_color: '#ffffff',
         display: 'standalone',

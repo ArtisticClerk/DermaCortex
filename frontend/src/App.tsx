@@ -1,4 +1,6 @@
+import { Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessCodeGate } from './components/AccessCodeGate';
 import { AnalyzingStep } from './components/AnalyzingStep';
 import { BrandMark } from './components/BrandMark';
 import {
@@ -13,8 +15,13 @@ import { ResultStep } from './components/ResultStep';
 import { ScopeDrawer } from './components/ScopeDrawer';
 import { StepProgress } from './components/StepProgress';
 import { ThemeToggle } from './components/ThemeToggle';
-import { analyzeSkinImage } from './lib/api';
-import { COPY, readStoredLang, storeLang, type Lang } from './lib/i18n';
+import {
+  UnauthorizedError,
+  analyzeSkinImage,
+  fetchHealthInfo,
+  verifyDemoAccessCode,
+} from './lib/api';
+import { COPY } from './lib/i18n';
 import { runImagePrecheck } from './lib/imagePrecheck';
 import { resizeImageForUpload } from './lib/imageResize';
 import {
@@ -28,6 +35,26 @@ import {
 import { CONSENT_VERSION, type SkinTriageResult, type UserContext } from './types';
 
 type FlowStep = 1 | 2 | 3 | 4;
+type AuthState = 'checking' | 'open' | 'locked' | 'unlocked';
+
+const DEMO_CODE_STORAGE_KEY = 'dc-demo-code';
+
+function readStoredDemoCode(): string {
+  try {
+    return localStorage.getItem(DEMO_CODE_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeStoredDemoCode(code: string | null): void {
+  try {
+    if (code) localStorage.setItem(DEMO_CODE_STORAGE_KEY, code);
+    else localStorage.removeItem(DEMO_CODE_STORAGE_KEY);
+  } catch {
+    // Ignore blocked storage in private browsing
+  }
+}
 
 const INITIAL_CONTEXT: UserContext = {
   duration: '2_to_7_days',
@@ -48,7 +75,10 @@ const INITIAL_CONTEXT: UserContext = {
 
 export function App() {
   const [step, setStep] = useState<FlowStep>(1);
-  const [lang, setLang] = useState<Lang>(() => readStoredLang());
+  const [authState, setAuthState] = useState<AuthState>('checking');
+  const [accessCodeRequired, setAccessCodeRequired] = useState(false);
+  const [demoCode, setDemoCode] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<SelectedPhotoItem[]>([]);
   const [context, setContext] = useState<UserContext>(INITIAL_CONTEXT);
   const [stageLabel, setStageLabel] = useState('Preparing photos...');
@@ -62,7 +92,7 @@ export function App() {
   const mainRef = useRef<HTMLElement | null>(null);
   const photosRef = useRef<SelectedPhotoItem[]>([]);
 
-  const copy = COPY[lang];
+  const copy = COPY;
 
   useEffect(() => {
     photosRef.current = photos;
@@ -70,7 +100,40 @@ export function App() {
 
   useEffect(() => {
     void listHistoryEntries().then(setHistoryEntries);
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const health = await fetchHealthInfo(controller.signal);
+        if (!health.access_code_required) {
+          setAccessCodeRequired(false);
+          setAuthState('open');
+          return;
+        }
+        setAccessCodeRequired(true);
+        const saved = readStoredDemoCode();
+        if (!saved) {
+          setAuthState('locked');
+          return;
+        }
+        try {
+          await verifyDemoAccessCode(saved);
+          setDemoCode(saved);
+          setAuthState('unlocked');
+        } catch (err) {
+          if (err instanceof UnauthorizedError) {
+            writeStoredDemoCode(null);
+          } else {
+            setAuthError(err instanceof Error ? err.message : null);
+          }
+          setAuthState('locked');
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setAuthState('open');
+      }
+    })();
     return () => {
+      controller.abort();
       for (const p of photosRef.current) URL.revokeObjectURL(p.previewUrl);
       abortRef.current?.abort();
     };
@@ -82,12 +145,6 @@ export function App() {
       heading.focus({ preventScroll: false });
     }
   }, [step, resetCount]);
-
-  const toggleLang = () => {
-    const next: Lang = lang === 'en' ? 'hi' : 'en';
-    setLang(next);
-    storeLang(next);
-  };
 
   const handleAddPhotos = useCallback((files: File[]) => {
     const first = files[0];
@@ -155,7 +212,7 @@ export function App() {
     setError(null);
     setSavedLocal(false);
     setStep(3);
-    setStageLabel('Resizing photo to max 1024 px and stripping EXIF...');
+    setStageLabel('Preparing photo and stripping EXIF metadata...');
 
     try {
       const resizedAll = await Promise.all(
@@ -167,17 +224,26 @@ export function App() {
         setStep(1);
         return;
       }
-      setStageLabel('Running Standard-tier visual observations & safety checks...');
+      setStageLabel('Reviewing skin photo and context...');
       const triageResult = await analyzeSkinImage(
         primary,
         extras,
         context,
+        demoCode,
         controller.signal,
       );
       setResult(triageResult);
       setStep(4);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (err instanceof UnauthorizedError) {
+        writeStoredDemoCode(null);
+        setDemoCode('');
+        setAuthError('Demo access code expired or changed. Please enter it again.');
+        setAuthState('locked');
+        setStep(1);
+        return;
+      }
       const message =
         err instanceof Error
           ? err.message
@@ -238,9 +304,41 @@ export function App() {
     setStep(1);
   };
 
+  const handleUnlock = async (entered: string) => {
+    await verifyDemoAccessCode(entered);
+    writeStoredDemoCode(entered);
+    setDemoCode(entered);
+    setAuthError(null);
+    setAuthState('unlocked');
+  };
+
+  const handleLock = () => {
+    abortRef.current?.abort();
+    writeStoredDemoCode(null);
+    setDemoCode('');
+    handleClearPhotos();
+    setContext(INITIAL_CONTEXT);
+    setResult(null);
+    setStep(1);
+    setAuthError(null);
+    setAuthState('locked');
+  };
+
+  if (authState === 'checking') {
+    return (
+      <div className="app-shell flex min-h-[100dvh] items-center justify-center text-xs uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
+        Loading DermaCortex…
+      </div>
+    );
+  }
+
+  if (authState === 'locked') {
+    return <AccessCodeGate initialError={authError} onUnlock={handleUnlock} />;
+  }
+
   return (
     <div className="app-shell">
-      <header className="mb-5 flex items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
+      <header className="mb-3.5 flex items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
         <button
           type="button"
           onClick={handleResetHome}
@@ -260,14 +358,17 @@ export function App() {
         </button>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleLang}
-            aria-label={lang === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
-            className="inline-flex items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-xs font-semibold tracking-wide text-[var(--ink-primary)] transition hover:bg-[var(--surface-elevated)]"
-          >
-            {lang === 'en' ? 'हिं' : 'EN'}
-          </button>
+          {accessCodeRequired && (
+            <button
+              type="button"
+              onClick={handleLock}
+              aria-label="Lock demo session"
+              title="Lock demo"
+              className="inline-flex items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[var(--ink-primary)] transition hover:bg-[var(--surface-elevated)]"
+            >
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </button>
+          )}
           <ThemeToggle />
         </div>
       </header>

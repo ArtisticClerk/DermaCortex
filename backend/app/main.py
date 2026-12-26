@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import os
@@ -14,13 +15,13 @@ from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, Uplo
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.config import Settings, is_anthropic_active, is_hybrid_active, load_settings
 from app.hybrid import run_hybrid_triage_pipeline
 from app.image_utils import ImageValidationError, PreparedImage, sanitize_and_prepare_image
 from app.pipeline import run_triage_pipeline
-from app.rate_limit import InMemoryRateLimiter, build_rate_limiter
+from app.rate_limit import DailyQuotaGuard, InMemoryRateLimiter, build_rate_limiter
 from app.schemas import SkinTriageResult, UserContext
 from app.taxonomy import TAXONOMY_ITEMS
 from app.vlm_adapter import (
@@ -62,6 +63,16 @@ def _resolve_client_key(request: Request, trust_proxy_headers: bool) -> str:
         if forwarded:
             return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+class AccessCodeCheckRequest(BaseModel):
+    code: str = Field(default="", max_length=128)
+
+
+def _check_access_code(provided: str, expected: str) -> bool:
+    if not expected:
+        return True
+    return hmac.compare_digest(provided.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
 def _resolve_frontend_dist() -> Path | None:
@@ -108,6 +119,7 @@ def create_app(
         redis_url=cfg.redis_url,
         max_requests=cfg.rate_limit_requests_per_minute,
     )
+    daily_quota = DailyQuotaGuard(max_daily_scans=cfg.max_daily_scans)
     dist_dir = frontend_dist if frontend_dist is not None else _resolve_frontend_dist()
 
     app = FastAPI(
@@ -124,7 +136,7 @@ def create_app(
         allow_origins=list(cfg.cors_origins),
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "X-Demo-Code"],
     )
 
     @app.middleware("http")
@@ -134,7 +146,7 @@ def create_app(
     ) -> Response:
         response = await call_next(request)
         path = request.url.path
-        if path.startswith(("/api/", "/analyze", "/health", "/taxonomy")) or path in {
+        if path.startswith(("/api/", "/analyze", "/auth/", "/health", "/taxonomy")) or path in {
             "/sw.js",
             "/manifest.webmanifest",
             "/registerSW.js",
@@ -179,7 +191,31 @@ def create_app(
             "taxonomy_count": len(TAXONOMY_ITEMS),
             "max_upload_bytes": cfg.max_upload_bytes,
             "in_memory_only": True,
+            "access_code_required": bool(cfg.demo_access_code),
+            "daily_scans_remaining": daily_quota.remaining(),
+            "max_daily_scans": cfg.max_daily_scans,
         }
+
+    @api.post("/auth/verify")
+    async def verify_demo_code(
+        request: Request,
+        payload: AccessCodeCheckRequest,
+    ) -> dict[str, bool]:
+        client_key = _resolve_client_key(request, cfg.trust_proxy_headers)
+        allowed, retry_after = limiter.allow(client_key)
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many attempts. Please wait briefly before retrying.",
+                headers={"Retry-After": str(retry_after)},
+            )
+        if not _check_access_code(payload.code, cfg.demo_access_code):
+            logger.warning("auth_verify_failed client=%s", client_key)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid demo access code.",
+            )
+        return {"ok": True}
 
     @api.get("/taxonomy")
     async def get_taxonomy() -> dict[str, object]:
@@ -217,6 +253,15 @@ def create_app(
                 detail="Rate limit exceeded. Please wait briefly before retrying.",
                 headers={"Retry-After": str(retry_after)},
             )
+
+        if cfg.demo_access_code:
+            provided_code = request.headers.get("x-demo-code", "")
+            if not _check_access_code(provided_code, cfg.demo_access_code):
+                logger.warning("analyze_unauthorized client=%s", client_key)
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Valid demo access code required.",
+                )
 
         req_id = uuid.uuid4().hex[:12]
 
@@ -283,6 +328,13 @@ def create_app(
                 ) from exc
             finally:
                 del extra_bytes
+
+        if not daily_quota.try_consume():
+            logger.warning("daily_quota_reached request_id=%s", req_id)
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Daily demo scan limit reached. Please try again tomorrow.",
+            )
 
         try:
             if (not custom_adapters_injected) and is_hybrid_active(cfg):

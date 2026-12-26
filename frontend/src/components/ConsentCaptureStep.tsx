@@ -9,9 +9,10 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { CopyBundle } from '../lib/i18n';
 import type { PrecheckResult } from '../lib/imagePrecheck';
+import { isSupportedImageFile } from '../lib/imageResize';
 
 export interface SelectedPhotoItem {
   id: string;
@@ -57,15 +58,20 @@ export function ConsentCaptureStep({
   const filesId = useId();
   const [localError, setLocalError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   const isInsecureHttp =
     typeof window !== 'undefined' && !window.isSecureContext;
 
   const primaryPhoto = photos[0] ?? null;
 
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [primaryPhoto?.id]);
+
   const acceptFiles = (fileList: FileList | File[] | null | undefined) => {
     if (!fileList || fileList.length === 0) return;
-    const firstImage = Array.from(fileList).find((f) => f.type.startsWith('image/'));
+    const firstImage = Array.from(fileList).find((f) => isSupportedImageFile(f));
     if (!firstImage) {
       setLocalError('Please choose an image file (JPEG, PNG, WebP, or HEIC).');
       return;
@@ -122,19 +128,100 @@ export function ConsentCaptureStep({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left column: Focused Single-Photo Preview Studio */}
-        <section className="dc-card flex flex-col justify-between p-5 lg:col-span-7">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2
-                id={headingId}
-                tabIndex={-1}
-                className="step-heading font-semibold text-[var(--ink-primary)] focus:outline-none"
+      <div className="space-y-1">
+        <h2
+          id={headingId}
+          tabIndex={-1}
+          className="step-heading font-semibold text-[var(--ink-primary)] focus:outline-none"
+        >
+          {copy.captureTitle}
+        </h2>
+        <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+          {copy.captureLead}
+        </p>
+      </div>
+
+      <div className="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4 lg:space-y-0">
+        {/* 3-Way Source Picker — first in DOM & Tab order so mobile users see Take Photo above the fold */}
+        <section className="dc-card p-4 lg:col-span-5 lg:col-start-8 lg:row-start-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+            {copy.inputSource}
+          </p>
+          <p className="mt-1 text-xs text-[var(--ink-secondary)]">{copy.addAngleHint}</p>
+
+          <div className="mt-3.5 space-y-2.5">
+            <div>
+              <input
+                id={cameraId}
+                name="camera_photo"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleInputChange}
+                className="visually-hidden"
+              />
+              <label
+                htmlFor={cameraId}
+                className="dc-btn-primary flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5"
               >
-                {copy.captureTitle}
-              </h2>
-              {primaryPhoto && (
+                <span className="flex items-center gap-3">
+                  <Camera className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="text-left">
+                    <span className="block text-base font-semibold">{copy.takePhoto}</span>
+                    <span className="block text-xs opacity-85">{copy.takePhotoSub}</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 opacity-85" aria-hidden="true" />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <input
+                  id={libraryId}
+                  name="photo_library"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                  onChange={handleInputChange}
+                  className="visually-hidden"
+                />
+                <label
+                  htmlFor={libraryId}
+                  className="dc-btn-secondary flex w-full cursor-pointer items-center justify-center gap-1.5 px-2.5 py-3 text-xs font-medium sm:gap-2 sm:px-3.5 sm:text-sm"
+                >
+                  <ImagePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{copy.photoLibrary}</span>
+                </label>
+              </div>
+
+              <div>
+                <input
+                  id={filesId}
+                  name="file_system_photo"
+                  type="file"
+                  onChange={handleInputChange}
+                  className="visually-hidden"
+                />
+                <label
+                  htmlFor={filesId}
+                  className="dc-btn-secondary flex w-full cursor-pointer items-center justify-center gap-1.5 px-2.5 py-3 text-xs font-medium sm:gap-2 sm:px-3.5 sm:text-sm"
+                >
+                  <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{copy.browseFiles}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Preview Studio & Capture Guidelines — spans left column on desktop */}
+        <section className="dc-card flex flex-col justify-between p-4 sm:p-5 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <div>
+            {primaryPhoto && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="truncate text-xs font-medium text-[var(--ink-primary)] tabular-nums">
+                  {primaryPhoto.file.name}
+                </p>
                 <button
                   type="button"
                   onClick={() => onRemovePhoto(primaryPhoto.id)}
@@ -143,11 +230,8 @@ export function ConsentCaptureStep({
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Remove</span>
                 </button>
-              )}
-            </div>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-              {copy.captureLead}
-            </p>
+              </div>
+            )}
 
             {/* Primary Dropzone / Preview Frame */}
             <div
@@ -158,20 +242,34 @@ export function ConsentCaptureStep({
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
               data-dragging={isDragging ? 'true' : 'false'}
-              className="capture-dropzone preview-frame relative mt-4 flex w-full items-center justify-center overflow-hidden"
+              className={`capture-dropzone relative flex w-full items-center justify-center overflow-hidden ${
+                primaryPhoto && !previewFailed ? 'preview-frame' : 'preview-frame-empty'
+              }`}
             >
               {primaryPhoto ? (
-                <img
-                  src={primaryPhoto.previewUrl}
-                  alt="Selected skin photo preview"
-                  className="h-full w-full object-contain"
-                />
+                previewFailed ? (
+                  <div className="px-6 py-5 text-center">
+                    <p className="text-sm font-medium text-[var(--ink-primary)]">
+                      Preview unavailable in this browser
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+                      HEIC photos are converted to EXIF-stripped JPEG on the server.
+                    </p>
+                  </div>
+                ) : (
+                  <img
+                    src={primaryPhoto.previewUrl}
+                    alt="Selected skin photo preview"
+                    onError={() => setPreviewFailed(true)}
+                    className="h-full w-full object-contain"
+                  />
+                )
               ) : (
-                <div className="px-6 py-6 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] text-[var(--ink-primary)]">
+                <div className="px-5 py-5 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] text-[var(--ink-primary)]">
                     <UploadCloud className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 text-base font-medium text-[var(--ink-primary)]">
+                  <p className="mt-2.5 text-sm font-medium text-[var(--ink-primary)]">
                     {isDragging ? 'Release to load image' : copy.noImage}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ink-secondary)]">{copy.dropHint}</p>
@@ -181,11 +279,8 @@ export function ConsentCaptureStep({
 
             {primaryPhoto && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-soft)] bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--ink-secondary)] tabular-nums">
-                <span className="truncate font-medium text-[var(--ink-primary)]">
-                  {primaryPhoto.file.name}
-                </span>
                 <span>
-                  {formatBytes(primaryPhoto.file.size)} → max 1024 px JPEG · EXIF stripped
+                  {formatBytes(primaryPhoto.file.size)} · max 1024 px JPEG · EXIF stripped
                 </span>
               </div>
             )}
@@ -224,82 +319,9 @@ export function ConsentCaptureStep({
           </div>
         </section>
 
-        {/* Right column: 3-Way Source Picker + Consent */}
-        <section className="flex flex-col gap-4 lg:col-span-5">
-          <div className="dc-card p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-              {copy.inputSource}
-            </p>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">{copy.addAngleHint}</p>
-
-            <div className="mt-4 space-y-2.5">
-              <div>
-                <input
-                  id={cameraId}
-                  name="camera_photo"
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleInputChange}
-                  className="visually-hidden"
-                />
-                <label
-                  htmlFor={cameraId}
-                  className="dc-btn-primary flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5"
-                >
-                  <span className="flex items-center gap-3">
-                    <Camera className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <span className="text-left">
-                      <span className="block text-base font-semibold">{copy.takePhoto}</span>
-                      <span className="block text-xs opacity-85">{copy.takePhotoSub}</span>
-                    </span>
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 opacity-85" aria-hidden="true" />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                <div>
-                  <input
-                    id={libraryId}
-                    name="photo_library"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-                    onChange={handleInputChange}
-                    className="visually-hidden"
-                  />
-                  <label
-                    htmlFor={libraryId}
-                    className="dc-btn-secondary flex w-full cursor-pointer items-center justify-center gap-2 px-3.5 py-3 text-sm font-medium"
-                  >
-                    <ImagePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{copy.photoLibrary}</span>
-                  </label>
-                </div>
-
-                <div>
-                  <input
-                    id={filesId}
-                    name="file_system_photo"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleInputChange}
-                    className="visually-hidden"
-                  />
-                  <label
-                    htmlFor={filesId}
-                    className="dc-btn-secondary flex w-full cursor-pointer items-center justify-center gap-2 px-3.5 py-3 text-sm font-medium"
-                  >
-                    <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{copy.browseFiles}</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Consent Switch Card */}
-          <div className="dc-card p-5">
+        {/* Consent Switch Card + Continue */}
+        <section className="space-y-3 lg:col-span-5 lg:col-start-8 lg:row-start-2">
+          <div className="dc-card p-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
                 <ShieldCheck

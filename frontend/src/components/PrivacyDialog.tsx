@@ -71,9 +71,12 @@ export function PrivacyDialog({ open, onClose, title }: PrivacyDialogProps) {
             response returns. No account or server database stores your images.
           </p>
           <p>
-            <strong className="text-[var(--ink-primary)]">AI processing &amp; paid API tier:</strong>{' '}
-            When connected to Google Gemini Paid Tier, API prompts and images are not used to train
-            Google models. Do not include faces or identifying documents unless clinically needed.
+            <strong className="text-[var(--ink-primary)]">AI processing &amp; commercial APIs:</strong>{' '}
+            When live AI mode is active, images are analyzed via Google Gemini Paid Tier and, for
+            flagged or persistent checks through 31 December 2026, a parallel Anthropic API second
+            opinion (automatically reverting to Google Gemini on 1 January 2027). Paid API payloads
+            are not used to train provider models under standard commercial API terms. Do not include
+            faces or identifying documents unless clinically needed.
           </p>
           <p>
             <strong className="text-[var(--ink-primary)]">Optional device-only history:</strong>{' '}

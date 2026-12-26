@@ -122,3 +122,52 @@ def test_analyze_enforces_payload_cap_and_rate_limit() -> None:
     )
     assert third.status_code == 429
     assert "retry-after" in third.headers
+
+
+def test_demo_access_code_and_daily_quota_guard() -> None:
+    client = TestClient(
+        create_app(
+            settings=_test_settings(
+                demo_access_code="DC-TEST-2026",
+                max_daily_scans=1,
+                rate_limit_requests_per_minute=10,
+            )
+        )
+    )
+    health = client.get("/api/health").json()
+    assert health["access_code_required"] is True
+    assert health["daily_scans_remaining"] == 1
+
+    bad_verify = client.post("/api/auth/verify", json={"code": "wrong"})
+    assert bad_verify.status_code == 401
+    good_verify = client.post("/api/auth/verify", json={"code": "DC-TEST-2026"})
+    assert good_verify.status_code == 200
+    assert good_verify.json() == {"ok": True}
+
+    jpeg = _sample_jpeg_bytes()
+    ctx = json.dumps({"consent_accepted": True})
+
+    no_header = client.post(
+        "/api/analyze",
+        files={"image": ("skin.jpg", jpeg, "image/jpeg")},
+        data={"context_json": ctx},
+    )
+    assert no_header.status_code == 401
+
+    first_ok = client.post(
+        "/api/analyze",
+        headers={"X-Demo-Code": "DC-TEST-2026"},
+        files={"image": ("skin.jpg", jpeg, "image/jpeg")},
+        data={"context_json": ctx},
+    )
+    assert first_ok.status_code == 200
+    assert client.get("/api/health").json()["daily_scans_remaining"] == 0
+
+    over_daily = client.post(
+        "/api/analyze",
+        headers={"X-Demo-Code": "DC-TEST-2026"},
+        files={"image": ("skin.jpg", jpeg, "image/jpeg")},
+        data={"context_json": ctx},
+    )
+    assert over_daily.status_code == 429
+    assert "Daily demo scan limit" in over_daily.json()["detail"]

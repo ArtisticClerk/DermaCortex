@@ -61,3 +61,21 @@ def test_rejects_non_image_bytes_and_tiny_images() -> None:
     tiny.save(buf, format="PNG")
     with pytest.raises(ImageValidationError, match="too small"):
         sanitize_and_prepare_image(buf.getvalue(), max_upload_bytes=1024 * 1024)
+
+
+def test_accepts_heif_and_converts_to_exif_stripped_jpeg() -> None:
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+    img = Image.new("RGB", (400, 300), (165, 120, 95))
+    ImageDraw.Draw(img).rectangle([80, 60, 300, 220], fill=(110, 70, 52))
+    buf = io.BytesIO()
+    img.save(buf, format="HEIF", quality=85)
+
+    prepared = sanitize_and_prepare_image(buf.getvalue(), max_upload_bytes=3 * 1024 * 1024)
+    assert prepared.stats.exif_stripped is True
+    assert prepared.stats.width == 400
+    assert prepared.stats.height == 300
+    with Image.open(io.BytesIO(prepared.jpeg_bytes)) as reopened:
+        assert reopened.format == "JPEG"
+        assert len(reopened.getexif()) == 0

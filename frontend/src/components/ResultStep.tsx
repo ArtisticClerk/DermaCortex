@@ -30,6 +30,25 @@ interface ResultStepProps {
   savedLocal: boolean;
 }
 
+const QUALITY_STATUS_LABELS: Record<SkinTriageResult['image_quality']['status'], string> = {
+  acceptable: 'Good',
+  retake_recommended: 'Retake Suggested',
+  rejected: 'Too Low',
+};
+
+const LIGHTING_LABELS: Record<SkinTriageResult['image_quality']['lighting'], string> = {
+  adequate: 'Adequate',
+  too_dark: 'Too Dark',
+  overexposed: 'Overexposed',
+  uneven_glare: 'Uneven Glare',
+};
+
+const FOCUS_LABELS: Record<SkinTriageResult['image_quality']['focus'], string> = {
+  sharp: 'Sharp',
+  slightly_soft: 'Slightly Soft',
+  blurry: 'Blurry',
+};
+
 const URGENCY_META: Record<
   SkinTriageResult['urgency_level'],
   { label: string; alertClass: string; icon: 'urgent' | 'prompt' | 'routine' | 'self' }
@@ -211,13 +230,23 @@ export function ResultStep({
         >
           {copy.summaryTitle}
         </h2>
-        <span
-          aria-label="Response time"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] tabular-nums"
-        >
-          <Clock className="h-3.5 w-3.5 text-[var(--ink-primary)]" aria-hidden="true" />
-          {`${(result.meta.total_latency_ms / 1000).toFixed(1)}s`}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            aria-label="Response time"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] tabular-nums"
+          >
+            <Clock className="h-3.5 w-3.5 text-[var(--ink-primary)]" aria-hidden="true" />
+            {`${(result.meta.total_latency_ms / 1000).toFixed(1)}s`}
+          </span>
+          <button
+            type="button"
+            onClick={onStartOver}
+            className="no-print dc-btn-secondary inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{copy.newCheckBtn}</span>
+          </button>
+        </div>
       </div>
 
       {/* Urgency Banner */}
@@ -287,19 +316,19 @@ export function ResultStep({
           <span className="rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] px-2.5 py-1">
             Quality:{' '}
             <strong className="text-[var(--ink-primary)]">
-              {result.image_quality.status.replace(/_/g, ' ')}
+              {QUALITY_STATUS_LABELS[result.image_quality.status]}
             </strong>
           </span>
           <span className="rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] px-2.5 py-1">
             Light:{' '}
             <strong className="text-[var(--ink-primary)]">
-              {result.image_quality.lighting.replace(/_/g, ' ')}
+              {LIGHTING_LABELS[result.image_quality.lighting]}
             </strong>
           </span>
           <span className="rounded-md border border-[var(--border-soft)] bg-[var(--surface-card)] px-2.5 py-1">
             Focus:{' '}
             <strong className="text-[var(--ink-primary)]">
-              {result.image_quality.focus.replace(/_/g, ' ')}
+              {FOCUS_LABELS[result.image_quality.focus]}
             </strong>
           </span>
           {result.image_quality.metrics?.exif_stripped && (
@@ -351,8 +380,8 @@ export function ResultStep({
             </h3>
             <p className="mt-1 text-xs text-[var(--ink-secondary)]">
               {result.possible_conditions.length === 1
-                ? 'Single clear lead pattern — not a diagnosis.'
-                : 'Multiple patterns fell within a narrow confidence gap — not a diagnosis.'}
+                ? 'Single clear lead pattern — relative match score, not a clinical probability or diagnosis.'
+                : 'Multiple patterns fell within a narrow score gap — relative match scores, not clinical probabilities or diagnoses.'}
             </p>
             <ol className="mt-4 space-y-3">
               {result.possible_conditions.map((cond, index) => {
@@ -512,27 +541,20 @@ export function ResultStep({
 
       {/* Primary Action Bar */}
       <div className="no-print space-y-2.5">
-        <div className="flex flex-col gap-2.5 sm:flex-row">
-          <span className="relative flex flex-col sm:flex-[2]">
-            <button
-              ref={copyBtnRef}
-              type="button"
-              className="copy-button dc-btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold uppercase tracking-[0.06em]"
-              {...({ command: '--copy', commandfor: summaryId } as Record<string, string>)}
-            >
-              {copiedVisual ? (
-                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <ClipboardCopy className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>{copy.copyBtn}</span>
-            </button>
-            <span
-              ref={tipRef}
-              role="status"
-              className="copy-tip mt-1 text-center text-xs font-medium text-[var(--ink-primary)]"
-            />
-          </span>
+        <div className="flex flex-col items-stretch gap-2.5 sm:flex-row">
+          <button
+            ref={copyBtnRef}
+            type="button"
+            className="copy-button dc-btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold uppercase tracking-[0.06em] sm:flex-[2]"
+            {...({ command: '--copy', commandfor: summaryId } as Record<string, string>)}
+          >
+            {copiedVisual ? (
+              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <ClipboardCopy className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{copy.copyBtn}</span>
+          </button>
 
           {canShare && (
             <button
@@ -540,7 +562,7 @@ export function ResultStep({
               onClick={() => {
                 void handleShare();
               }}
-              className="dc-btn-secondary inline-flex items-center justify-center gap-2 self-start px-4 py-3.5 text-sm font-medium sm:flex-1"
+              className="dc-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-3.5 text-sm font-medium sm:flex-1"
             >
               <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{copy.shareBtn}</span>
@@ -550,12 +572,18 @@ export function ResultStep({
           <button
             type="button"
             onClick={handleDownload}
-            className="dc-btn-secondary inline-flex items-center justify-center gap-2 self-start px-4 py-3.5 text-sm font-medium sm:flex-1"
+            className="dc-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-3.5 text-sm font-medium sm:flex-1"
           >
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copy.saveTxtBtn}</span>
           </button>
         </div>
+        <span
+          ref={tipRef}
+          role="status"
+          data-visible={copiedVisual ? 'true' : 'false'}
+          className="block min-h-[1rem] text-center text-xs font-medium text-[var(--ink-primary)]"
+        />
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <button

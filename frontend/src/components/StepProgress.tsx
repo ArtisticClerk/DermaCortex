@@ -5,7 +5,7 @@ interface StepProgressProps {
 
 export function StepProgress({ currentStep, labels }: StepProgressProps) {
   return (
-    <nav aria-label="Flow progress" className="mb-5">
+    <nav aria-label="Flow progress" className="mb-3.5">
       <div className="mb-2 flex items-center justify-between gap-2 text-xs uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
         <label
           htmlFor="flow-progress"

@@ -1,5 +1,13 @@
 import { ChevronDown, History, Trash2 } from 'lucide-react';
 import type { LocalHistoryEntry } from '../lib/localHistory';
+import type { UrgencyLevel } from '../types';
+
+const URGENCY_SHORT_LABEL: Record<UrgencyLevel, string> = {
+  self_care_observation: 'Monitor',
+  routine_dermatologist: 'Routine check',
+  prompt_dermatologist: 'Prompt review',
+  urgent_medical_care: 'Urgent care',
+};
 
 interface HistoryDrawerProps {
   entries: LocalHistoryEntry[];
@@ -11,7 +19,7 @@ export function HistoryDrawer({ entries, onDelete, onClearAll }: HistoryDrawerPr
   if (entries.length === 0) return null;
 
   return (
-    <details className="dc-card group mb-5 overflow-hidden">
+    <details className="dc-card group mb-3 overflow-hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)] transition hover:bg-[var(--surface-elevated)] hover:text-[var(--ink-primary)]">
         <span className="inline-flex items-center gap-2">
           <History className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -52,9 +60,9 @@ export function HistoryDrawer({ entries, onDelete, onClearAll }: HistoryDrawerPr
                 <p className="font-semibold text-[var(--ink-primary)]">
                   {entry.topConsideration}
                 </p>
-                <p className="mt-0.5 capitalize text-[var(--ink-secondary)]">
-                  {entry.bodyLocation.replace(/_/g, ' ')} ·{' '}
-                  {entry.urgencyLevel.replace(/_/g, ' ')}
+                <p className="mt-0.5 text-[var(--ink-secondary)]">
+                  <span className="capitalize">{entry.bodyLocation.replace(/_/g, ' ')}</span> ·{' '}
+                  {URGENCY_SHORT_LABEL[entry.urgencyLevel]}
                 </p>
                 <p className="mt-0.5 text-[var(--ink-secondary)] tabular-nums">
                   {new Date(entry.createdAtIso).toLocaleDateString()} · {entry.imageCount} photo

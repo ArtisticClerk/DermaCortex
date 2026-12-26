@@ -282,7 +282,7 @@ li {
   letter-spacing: -0.025em;
 }
 
-:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), label:has(input[type="checkbox"], input[type="radio"])) {
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"], .visually-hidden), label:has(input[type="checkbox"], input[type="radio"])) {
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
 }
@@ -298,6 +298,7 @@ button:focus-visible,
 a:focus-visible,
 summary:focus-visible,
 input:focus-visible,
+input[type="file"].visually-hidden:focus-visible + label,
 label:focus-within:has(> input[type="checkbox"]),
 label:focus-within:has(> input[type="radio"]) {
   outline: 2px solid var(--focus-color);
@@ -504,8 +505,14 @@ progress.step-progress::-moz-progress-bar {
   background-color: var(--surface-elevated);
 }
 
+.preview-frame-empty {
+  min-block-size: 8.5rem;
+  background-color: var(--surface-elevated);
+}
+
 @media (min-width: 1024px) {
-  .preview-frame {
+  .preview-frame,
+  .preview-frame-empty {
     aspect-ratio: 16 / 9;
     max-block-size: 18.5rem;
   }
