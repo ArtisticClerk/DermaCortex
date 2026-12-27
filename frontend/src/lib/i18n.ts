@@ -84,5 +84,5 @@ export const COPY: CopyBundle = {
     'Camera notice: This page is loaded over plain HTTP. Browsers require HTTPS (or localhost) for rear camera capture — Photo Library and Browse Files still work.',
   privacyTitle: 'Privacy Policy & Scope',
   footerNote:
-    'POC Demo Disclaimer: DermaCortex is an experimental prototype for AI-assisted visual skin screening — not a medical diagnosis or substitute for a dermatologist. Images are processed in memory with EXIF stripped and discarded immediately after inference.',
+    'DermaCortex is an experimental prototype for AI-assisted visual skin screening — not a medical diagnosis or substitute for a dermatologist. Images are processed in memory with EXIF stripped and discarded immediately after inference.',
 };

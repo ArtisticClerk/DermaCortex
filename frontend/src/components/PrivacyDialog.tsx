@@ -1,6 +1,5 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { CONSENT_VERSION } from '../types';
 
 interface PrivacyDialogProps {
   open: boolean;
@@ -44,7 +43,7 @@ export function PrivacyDialog({ open, onClose, title }: PrivacyDialogProps) {
               {title}
             </h2>
             <p className="mt-0.5 text-xs uppercase tracking-wider text-[var(--ink-secondary)]">
-              Consent Version · {CONSENT_VERSION}
+              Consent Version · <span className="normal-case">December 2026</span>
             </p>
           </div>
           <button
@@ -59,10 +58,9 @@ export function PrivacyDialog({ open, onClose, title }: PrivacyDialogProps) {
 
         <div className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
           <p>
-            <strong className="text-[var(--ink-primary)]">POC demo positioning:</strong>{' '}
-            DermaCortex is an experimental proof-of-concept demo showcasing AI-assisted visual
-            skin screening. Outputs are informational pattern matches only — not a medical
-            diagnosis, prescription, or substitute for an in-person dermatologist exam.
+            DermaCortex provides AI-assisted visual skin observations. Outputs are informational
+            pattern matches only — not a medical diagnosis, prescription, or substitute for an
+            in-person dermatologist exam.
           </p>
           <p>
             <strong className="text-[var(--ink-primary)]">Zero server retention (DPDP-aligned):</strong>{' '}
@@ -72,9 +70,8 @@ export function PrivacyDialog({ open, onClose, title }: PrivacyDialogProps) {
           </p>
           <p>
             <strong className="text-[var(--ink-primary)]">AI processing &amp; commercial APIs:</strong>{' '}
-            When live AI mode is active, images are analyzed via Google Gemini Paid Tier and, for
-            flagged or persistent checks through 31 December 2026, a parallel Anthropic API second
-            opinion (automatically reverting to Google Gemini on 1 January 2027). Paid API payloads
+            Images are analyzed using models from Google and Anthropic through a custom proprietary
+            pipeline including pre-processing, mixture models, and fine-tuning. Paid API payloads
             are not used to train provider models under standard commercial API terms. Do not include
             faces or identifying documents unless clinically needed.
           </p>

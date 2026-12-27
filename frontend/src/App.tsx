@@ -443,11 +443,11 @@ export function App() {
       </main>
 
       <footer className="mt-8 border-t border-[var(--border-soft)] pt-4 text-center text-xs leading-relaxed text-[var(--ink-secondary)]">
-        {copy.footerNote}{' '}
+        <p>{copy.footerNote}</p>
         <button
           type="button"
           onClick={() => setPrivacyOpen(true)}
-          className="font-semibold text-[var(--ink-primary)] underline underline-offset-4 hover:opacity-75"
+          className="mt-1.5 inline-block font-semibold text-[var(--ink-primary)] underline underline-offset-4 hover:opacity-75"
         >
           {copy.viewPrivacy}
         </button>
