@@ -33,6 +33,19 @@ THIRD_MAX_GAP_FROM_SECOND = 0.08
 MIN_SECONDARY_MATCH_SCORE = 0.15
 MIN_URGENT_RETENTION_SCORE = 0.20
 
+# High-overlap clinical pairs where hiding #2 behind a strict gap risks an overconfident miss.
+HIGH_OVERLAP_DIFFERENTIAL_PAIRS: tuple[frozenset[str], ...] = (
+    frozenset({"psoriasis", "eczema_atopic_dermatitis"}),
+    frozenset({"tinea_fungal_ringworm", "eczema_atopic_dermatitis"}),
+)
+OVERLAP_PAIR_MAX_GAP = 0.30
+OVERLAP_PAIR_MIN_SCORE = 0.22
+
+
+def _is_high_overlap_pair(id_a: str, id_b: str) -> bool:
+    pair = frozenset({id_a, id_b})
+    return any(pair == ref for ref in HIGH_OVERLAP_DIFFERENTIAL_PAIRS)
+
 
 def _is_urgent_bucket(cond: PossibleCondition) -> bool:
     tax = TAXONOMY_BY_ID.get(cond.category_id)
@@ -82,13 +95,22 @@ def filter_conditions_by_confidence_gap(
                 kept.append(ranked[2])
 
     kept_ids = {c.category_id for c in kept}
+    lead_id = ranked[0].category_id
     for cand in ranked[1:]:
         cand_score = _effective_score(cand)
+        if cand.category_id in kept_ids:
+            continue
         if (
-            cand.category_id not in kept_ids
-            and _is_urgent_bucket(cand)
+            _is_urgent_bucket(cand)
             and cand_score >= profile.min_urgent_retention_score
             and (s1 - cand_score) <= profile.urgent_retention_max_gap_from_top + 1e-9
+        ):
+            kept.append(cand)
+            kept_ids.add(cand.category_id)
+        elif (
+            _is_high_overlap_pair(lead_id, cand.category_id)
+            and cand_score >= OVERLAP_PAIR_MIN_SCORE
+            and (s1 - cand_score) <= OVERLAP_PAIR_MAX_GAP + 1e-9
         ):
             kept.append(cand)
             kept_ids.add(cand.category_id)

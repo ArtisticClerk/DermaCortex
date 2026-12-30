@@ -13,7 +13,9 @@ import {
   AGE_BAND_OPTIONS,
   DURATION_OPTIONS,
   EXPOSURE_OPTIONS,
+  HISTORY_TRAIT_OPTIONS,
   LOCATION_OPTIONS,
+  OTHER_SITES_OPTIONS,
   PRIOR_TREATMENT_OPTIONS,
   SYMPTOM_OPTIONS,
   type AbcdeFlag,
@@ -21,6 +23,8 @@ import {
   type BodyLocationChip,
   type DurationChip,
   type ExposureChip,
+  type HistoryTrait,
+  type OtherSitesChip,
   type PriorTreatmentChip,
   type SymptomChip,
   type UserContext,
@@ -39,11 +43,19 @@ interface ContextChipsStepProps {
 type QuizCardId =
   | 'duration'
   | 'location'
+  | 'hand_foot_tiebreaker'
   | 'symptoms'
   | 'changes'
   | 'age'
   | 'treatments'
   | 'exposures';
+
+const TIEBREAKER_LOCATIONS = new Set<BodyLocationChip>([
+  'arms_or_hands',
+  'legs_or_feet',
+  'palms_or_soles',
+  'nails',
+]);
 
 interface QuizCardMeta {
   id: QuizCardId;
@@ -54,7 +66,16 @@ interface QuizCardMeta {
   optional: boolean;
 }
 
-const QUIZ_CARDS: QuizCardMeta[] = [
+const TIEBREAKER_CARD: QuizCardMeta = {
+  id: 'hand_foot_tiebreaker',
+  shortLabel: 'Clues',
+  question: 'A few quick clues to separate eczema vs. psoriasis',
+  hint: 'Optional — helps distinguish overlapping hand/foot rashes.',
+  autoAdvance: false,
+  optional: true,
+};
+
+const BASE_QUIZ_CARDS: QuizCardMeta[] = [
   {
     id: 'duration',
     shortLabel: 'Duration',
@@ -128,9 +149,20 @@ export function ContextChipsStep({
   const [cardIndex, setCardIndex] = useState(0);
   const [answeredIds, setAnsweredIds] = useState<Set<QuizCardId>>(() => new Set());
 
-  const currentCard = QUIZ_CARDS[cardIndex] ?? QUIZ_CARDS[0]!;
-  const isFirst = cardIndex === 0;
-  const isLast = cardIndex === QUIZ_CARDS.length - 1;
+  const showTiebreaker = TIEBREAKER_LOCATIONS.has(context.body_location);
+  const quizCards: QuizCardMeta[] = showTiebreaker
+    ? [
+        BASE_QUIZ_CARDS[0]!,
+        BASE_QUIZ_CARDS[1]!,
+        TIEBREAKER_CARD,
+        ...BASE_QUIZ_CARDS.slice(2),
+      ]
+    : BASE_QUIZ_CARDS;
+
+  const safeIndex = Math.min(cardIndex, quizCards.length - 1);
+  const currentCard = quizCards[safeIndex] ?? quizCards[0]!;
+  const isFirst = safeIndex === 0;
+  const isLast = safeIndex === quizCards.length - 1;
 
   // Clean up pending auto-advance timer on unmount
   useEffect(() => {
@@ -165,7 +197,7 @@ export function ContextChipsStep({
       window.clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
     }
-    const clamped = Math.max(0, Math.min(QUIZ_CARDS.length - 1, nextIdx));
+    const clamped = Math.max(0, Math.min(quizCards.length - 1, nextIdx));
     setCardIndex(clamped);
   };
 
@@ -175,7 +207,7 @@ export function ContextChipsStep({
       window.clearTimeout(advanceTimerRef.current);
     }
     advanceTimerRef.current = window.setTimeout(() => {
-      setCardIndex((prev) => Math.min(QUIZ_CARDS.length - 1, prev + 1));
+      setCardIndex((prev) => Math.min(quizCards.length - 1, prev + 1));
       advanceTimerRef.current = null;
     }, 220);
   };
@@ -231,8 +263,40 @@ export function ContextChipsStep({
     markAnswered('exposures');
     const current = new Set(context.exposures);
     if (current.has(value)) current.delete(value);
-    else if (current.size < 6) current.add(value);
+    else if (current.size < 7) current.add(value);
     onChange({ ...context, exposures: Array.from(current) });
+  };
+
+  const toggleOtherSite = (value: OtherSitesChip) => {
+    markAnswered('hand_foot_tiebreaker');
+    const current = new Set(context.other_affected_sites);
+    if (value === 'none_other') {
+      onChange({
+        ...context,
+        other_affected_sites: current.has('none_other') ? [] : ['none_other'],
+      });
+      return;
+    }
+    current.delete('none_other');
+    if (current.has(value)) current.delete(value);
+    else current.add(value);
+    onChange({ ...context, other_affected_sites: Array.from(current) });
+  };
+
+  const toggleHistoryTrait = (value: HistoryTrait) => {
+    markAnswered('hand_foot_tiebreaker');
+    const current = new Set(context.personal_or_family_history);
+    if (value === 'unsure') {
+      onChange({
+        ...context,
+        personal_or_family_history: current.has('unsure') ? [] : ['unsure'],
+      });
+      return;
+    }
+    current.delete('unsure');
+    if (current.has(value)) current.delete(value);
+    else current.add(value);
+    onChange({ ...context, personal_or_family_history: Array.from(current) });
   };
 
   const toggleAbcde = (value: AbcdeFlag) => {
@@ -271,7 +335,7 @@ export function ContextChipsStep({
   };
 
   const completedCount = answeredIds.size;
-  const clarityPct = Math.round((completedCount / QUIZ_CARDS.length) * 100);
+  const clarityPct = Math.min(100, Math.round((completedCount / quizCards.length) * 100));
   const clarityLabel =
     completedCount === 0
       ? 'Optional — skip anytime'
@@ -279,7 +343,7 @@ export function ContextChipsStep({
         ? 'Getting started'
         : completedCount <= 4
           ? 'Solid context'
-          : completedCount < QUIZ_CARDS.length
+          : completedCount < quizCards.length
             ? 'High detail'
             : 'Complete profile';
 
@@ -362,7 +426,7 @@ export function ContextChipsStep({
                   {copy.contextTitle}
                 </h2>
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-primary)] tabular-nums">
-                  {String(cardIndex + 1).padStart(2, '0')} / {String(QUIZ_CARDS.length).padStart(2, '0')} ·{' '}
+                  {String(safeIndex + 1).padStart(2, '0')} / {String(quizCards.length).padStart(2, '0')} ·{' '}
                   {currentCard.shortLabel}
                 </span>
                 <span className="hidden rounded-md border border-[var(--border-soft)] bg-[var(--surface-elevated)] px-2 py-0.5 text-xs text-[var(--ink-secondary)] sm:inline-flex">
@@ -384,10 +448,11 @@ export function ContextChipsStep({
             <div
               role="group"
               aria-label="Context questions progress"
-              className="mt-3 grid grid-cols-7 gap-1.5"
+              className="mt-3 grid gap-1.5"
+              style={{ gridTemplateColumns: `repeat(${quizCards.length}, minmax(0, 1fr))` }}
             >
-              {QUIZ_CARDS.map((card, idx) => {
-                const active = idx === cardIndex;
+              {quizCards.map((card, idx) => {
+                const active = idx === safeIndex;
                 const done = answeredIds.has(card.id);
                 return (
                   <button
@@ -418,7 +483,7 @@ export function ContextChipsStep({
               <span>{clarityLabel}</span>
               <span className="inline-flex items-center gap-1 font-medium text-[var(--ink-primary)] tabular-nums">
                 <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-                {completedCount}/{QUIZ_CARDS.length} answered
+                {completedCount}/{quizCards.length} answered
               </span>
             </div>
 
@@ -516,6 +581,88 @@ export function ContextChipsStep({
                     })}
                   </div>
                 </fieldset>
+              )}
+
+              {/* Conditional Card: Hand/Foot Eczema vs Psoriasis Tie-Breaker */}
+              {currentCard.id === 'hand_foot_tiebreaker' && (
+                <div className="mt-5 space-y-5">
+                  <fieldset>
+                    <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+                      Any other areas affected?
+                    </legend>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {OTHER_SITES_OPTIONS.map((opt) => {
+                        const checked = context.other_affected_sites.includes(opt.value);
+                        return (
+                          <label
+                            key={opt.value}
+                            className={`dc-quiz-tile flex cursor-pointer items-center justify-between gap-2 rounded-md border px-4 py-3 text-sm font-medium transition ${
+                              checked
+                                ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              name="other_affected_sites"
+                              value={opt.value}
+                              checked={checked}
+                              onChange={() => toggleOtherSite(opt.value)}
+                              className="sr-only"
+                            />
+                            <span>{opt.label}</span>
+                            {checked && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  <fieldset>
+                    <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+                      Personal or family skin history?
+                    </legend>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      {HISTORY_TRAIT_OPTIONS.map((opt) => {
+                        const checked = context.personal_or_family_history.includes(opt.value);
+                        return (
+                          <label
+                            key={opt.value}
+                            className={`dc-quiz-tile flex cursor-pointer items-center justify-between gap-2 rounded-md border px-3.5 py-3 text-sm font-medium transition ${
+                              checked
+                                ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              name="personal_or_family_history"
+                              value={opt.value}
+                              checked={checked}
+                              onChange={() => toggleHistoryTrait(opt.value)}
+                              className="sr-only"
+                            />
+                            <span>{opt.label}</span>
+                            {checked && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-3.5 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
+                    <span>Frequent handwashing, detergents, or wet work?</span>
+                    <input
+                      type="checkbox"
+                      checked={context.exposures.includes('frequent_handwashing_wet_work')}
+                      onChange={() => {
+                        markAnswered('hand_foot_tiebreaker');
+                        toggleExposure('frequent_handwashing_wet_work');
+                      }}
+                      {...({ switch: '' } as Record<string, string>)}
+                    />
+                  </label>
+                </div>
               )}
 
               {/* Card 3: Symptoms */}

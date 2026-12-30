@@ -105,7 +105,10 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Often presents as dry, itchy, or thickened patches that may look darker, "
             "brownish, grayish, or purplish rather than bright red on medium-to-deep skin tones."
         ),
-        typical_visual_cues="ill-defined dry patches, fine flaking, lichenification, or subtle darkening",
+        typical_visual_cues=(
+            "ill-defined dry patches, fine flaking, lichenification, painful linear fissures/cracks "
+            "over knuckles or hand creases, fine yellowish-white scale, or subtle darkening"
+        ),
     ),
     ConditionCategory(
         category_id="insect_bite_papular_urticaria",
@@ -132,7 +135,10 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Typically appears as thicker, well-bordered patches with noticeable scaling; "
             "a dermatologist can confirm the pattern and discuss safe long-term care."
         ),
-        typical_visual_cues="well-demarcated raised plaques with silvery, gray, or white scale",
+        typical_visual_cues=(
+            "well-demarcated raised plaques with thick silvery, gray, or white micaceous scale; "
+            "may accompany nail pitting or oil-drop discoloration"
+        ),
     ),
     ConditionCategory(
         category_id="bcc_like_lesion",

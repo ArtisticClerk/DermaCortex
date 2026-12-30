@@ -66,10 +66,22 @@ PriorTreatmentChip = Literal[
 ExposureChip = Literal[
     "new_soap_or_cosmetic",
     "plant_or_chemical",
+    "frequent_handwashing_wet_work",
     "insect_exposure",
     "outdoor_heat_sweat",
     "recent_travel",
     "household_contact_similar",
+]
+OtherSitesChip = Literal[
+    "elbows_knees_scalp",
+    "finger_webs_or_folds",
+    "nails_pitted_or_lifted",
+    "none_other",
+]
+HistoryTrait = Literal[
+    "atopy_eczema_allergies",
+    "psoriasis_history",
+    "unsure",
 ]
 AbcdeFlag = Literal[
     "asymmetry",
@@ -188,7 +200,9 @@ class UserContext(StrictModel):
     high_risk_zone: bool = False
     age_band: AgeBand = "unspecified"
     prior_treatments: list[PriorTreatmentChip] = Field(default_factory=list, max_length=6)
-    exposures: list[ExposureChip] = Field(default_factory=list, max_length=6)
+    exposures: list[ExposureChip] = Field(default_factory=list, max_length=7)
+    other_affected_sites: list[OtherSitesChip] = Field(default_factory=list, max_length=4)
+    personal_or_family_history: list[HistoryTrait] = Field(default_factory=list, max_length=3)
     abcde_flags: list[AbcdeFlag] = Field(default_factory=list, max_length=5)
     free_text_note: str = Field(default="", max_length=280)
     consent_accepted: bool = True

@@ -35,6 +35,20 @@ export function formatDoctorSummary(result: SkinTriageResult, context: UserConte
     }`,
   ];
 
+  if (context.other_affected_sites.length > 0) {
+    lines.push(
+      `Other affected sites: ${context.other_affected_sites
+        .map((s) => s.replace(/_/g, ' '))
+        .join(', ')}`,
+    );
+  }
+  if (context.personal_or_family_history.length > 0) {
+    lines.push(
+      `Personal/family history: ${context.personal_or_family_history
+        .map((h) => h.replace(/_/g, ' '))
+        .join(', ')}`,
+    );
+  }
   if (context.abcde_flags.length > 0) {
     lines.push(
       `ABCDE notes: ${context.abcde_flags.map((f) => f.replace(/_/g, ' ')).join(', ')}`,

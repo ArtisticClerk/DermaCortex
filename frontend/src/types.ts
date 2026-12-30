@@ -61,10 +61,19 @@ export type PriorTreatmentChip =
 export type ExposureChip =
   | 'new_soap_or_cosmetic'
   | 'plant_or_chemical'
+  | 'frequent_handwashing_wet_work'
   | 'insect_exposure'
   | 'outdoor_heat_sweat'
   | 'recent_travel'
   | 'household_contact_similar';
+
+export type OtherSitesChip =
+  | 'elbows_knees_scalp'
+  | 'finger_webs_or_folds'
+  | 'nails_pitted_or_lifted'
+  | 'none_other';
+
+export type HistoryTrait = 'atopy_eczema_allergies' | 'psoriasis_history' | 'unsure';
 
 export type AbcdeFlag =
   | 'asymmetry'
@@ -83,6 +92,8 @@ export interface UserContext {
   age_band: AgeBand;
   prior_treatments: PriorTreatmentChip[];
   exposures: ExposureChip[];
+  other_affected_sites: OtherSitesChip[];
+  personal_or_family_history: HistoryTrait[];
   abcde_flags: AbcdeFlag[];
   free_text_note: string;
   consent_accepted: boolean;
@@ -233,10 +244,24 @@ export const PRIOR_TREATMENT_OPTIONS: {
 export const EXPOSURE_OPTIONS: { value: ExposureChip; label: string }[] = [
   { value: 'new_soap_or_cosmetic', label: 'New soap / cosmetic' },
   { value: 'plant_or_chemical', label: 'Plant / chemical' },
+  { value: 'frequent_handwashing_wet_work', label: 'Frequent handwashing / wet work' },
   { value: 'insect_exposure', label: 'Insect bite exposure' },
   { value: 'outdoor_heat_sweat', label: 'Heavy heat / sweat' },
   { value: 'recent_travel', label: 'Recent travel' },
   { value: 'household_contact_similar', label: 'Similar rash at home' },
+];
+
+export const OTHER_SITES_OPTIONS: { value: OtherSitesChip; label: string }[] = [
+  { value: 'elbows_knees_scalp', label: 'Elbows / knees / scalp' },
+  { value: 'finger_webs_or_folds', label: 'Finger webs / skin folds' },
+  { value: 'nails_pitted_or_lifted', label: 'Nail pitting / lifting' },
+  { value: 'none_other', label: 'None elsewhere' },
+];
+
+export const HISTORY_TRAIT_OPTIONS: { value: HistoryTrait; label: string }[] = [
+  { value: 'atopy_eczema_allergies', label: 'Eczema / asthma / allergies' },
+  { value: 'psoriasis_history', label: 'Psoriasis (self or family)' },
+  { value: 'unsure', label: 'Not sure' },
 ];
 
 export const ABCDE_OPTIONS: { value: AbcdeFlag; label: string; hint: string }[] = [

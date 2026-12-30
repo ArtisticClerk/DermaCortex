@@ -66,6 +66,8 @@ const INITIAL_CONTEXT: UserContext = {
   age_band: 'unspecified',
   prior_treatments: [],
   exposures: [],
+  other_affected_sites: [],
+  personal_or_family_history: [],
   abcde_flags: [],
   free_text_note: '',
   consent_accepted: false,
