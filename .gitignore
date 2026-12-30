@@ -42,3 +42,5 @@ backend/benchmark_reports/
 
 # OS
 .DS_Store
+.vercel
+.env*

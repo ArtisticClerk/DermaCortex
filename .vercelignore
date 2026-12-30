@@ -1,0 +1,18 @@
+.env
+.env.*
+.git
+data/
+docs/
+README copy.md
+backend/.venv/
+backend/.pytest_cache/
+backend/.ruff_cache/
+backend/benchmark_reports/
+backend/tests/
+backend/scripts/
+backend/*.egg-info/
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+.DS_Store
