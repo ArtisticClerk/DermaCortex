@@ -586,3 +586,32 @@ dialog.dc-dialog::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Lovi-style interactive context deck transitions */
+.dc-quiz-card-enter {
+  animation: dc-quiz-slide-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dc-quiz-tile:active {
+  transform: scale(0.985);
+}
+
+@keyframes dc-quiz-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-quiz-card-enter {
+    animation: none;
+  }
+  .dc-quiz-tile:active {
+    transform: none;
+  }
+}
