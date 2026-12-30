@@ -164,6 +164,9 @@ async def test_all_intake_questions_wired_to_step2_only_and_consent_excluded() -
         "exposures",
         "other_affected_sites",
         "personal_or_family_history",
+        "bumps_fade_within_24h",
+        "itch_worse_at_night",
+        "laterality",
         "abcde_flags",
         "free_text_note",
     }
@@ -295,6 +298,20 @@ def test_high_overlap_pairs_retained_within_wider_gap() -> None:
         "tinea_fungal_ringworm",
         "eczema_atopic_dermatitis",
     ]
+
+    # Additional 6 high-overlap pairs within 0.27 gap MUST all retain #2
+    for a, b in (
+        ("tinea_fungal_ringworm", "psoriasis"),
+        ("acne_vulgaris", "folliculitis"),
+        ("contact_dermatitis", "eczema_atopic_dermatitis"),
+        ("pityriasis_versicolor", "hyperpigmentation_melasma"),
+        ("urticaria_hives", "insect_bite_papular_urticaria"),
+        ("xerosis_dry_skin", "eczema_atopic_dermatitis"),
+    ):
+        kept_pair = filter_conditions_by_confidence_gap(
+            [_cand(a, 0.72, tier="moderate"), _cand(b, 0.45, tier="low")]
+        )
+        assert [c.category_id for c in kept_pair] == [a, b], f"Failed overlap retention for {a} vs {b}"
 
     # Non-overlapping pair with identical 0.27 gap still trims to #1 only
     kept_non_overlap = filter_conditions_by_confidence_gap(

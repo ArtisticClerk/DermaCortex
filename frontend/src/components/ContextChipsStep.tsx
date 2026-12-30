@@ -14,6 +14,7 @@ import {
   DURATION_OPTIONS,
   EXPOSURE_OPTIONS,
   HISTORY_TRAIT_OPTIONS,
+  LATERALITY_OPTIONS,
   LOCATION_OPTIONS,
   OTHER_SITES_OPTIONS,
   PRIOR_TREATMENT_OPTIONS,
@@ -667,83 +668,150 @@ export function ContextChipsStep({
 
               {/* Card 3: Symptoms */}
               {currentCard.id === 'symptoms' && (
-                <fieldset className="mt-5">
-                  <legend className="visually-hidden">Symptoms</legend>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {SYMPTOM_OPTIONS.map((opt) => {
-                      const checked = context.symptoms.includes(opt.value);
-                      const cls = checked
-                        ? opt.urgentHint
-                          ? 'dc-alert-warn'
-                          : 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]';
-                      return (
-                        <label
-                          key={opt.value}
-                          className={`dc-quiz-tile flex cursor-pointer items-center justify-between gap-2 rounded-md border px-3.5 py-3 text-sm font-medium transition ${cls}`}
-                        >
-                          <input
-                            type="checkbox"
-                            name="symptoms"
-                            value={opt.value}
-                            checked={checked}
-                            onChange={() => toggleSymptom(opt.value)}
-                            className="sr-only"
-                          />
-                          <span className="flex items-center gap-1.5">
-                            {opt.urgentHint && (
-                              <AlertTriangle
-                                className="h-3.5 w-3.5 shrink-0"
-                                style={{
-                                  color: checked ? 'var(--warn-icon)' : 'var(--ink-secondary)',
-                                }}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span>{opt.label}</span>
-                          </span>
-                          {checked && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                        </label>
-                      );
-                    })}
+                <div className="mt-5 space-y-4">
+                  <fieldset>
+                    <legend className="visually-hidden">Symptoms</legend>
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {SYMPTOM_OPTIONS.map((opt) => {
+                        const checked = context.symptoms.includes(opt.value);
+                        const cls = checked
+                          ? opt.urgentHint
+                            ? 'dc-alert-warn'
+                            : 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]';
+                        return (
+                          <label
+                            key={opt.value}
+                            className={`dc-quiz-tile flex cursor-pointer items-center justify-between gap-2 rounded-md border px-3.5 py-3 text-sm font-medium transition ${cls}`}
+                          >
+                            <input
+                              type="checkbox"
+                              name="symptoms"
+                              value={opt.value}
+                              checked={checked}
+                              onChange={() => toggleSymptom(opt.value)}
+                              className="sr-only"
+                            />
+                            <span className="flex items-center gap-1.5">
+                              {opt.urgentHint && (
+                                <AlertTriangle
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  style={{
+                                    color: checked ? 'var(--warn-icon)' : 'var(--ink-secondary)',
+                                  }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{opt.label}</span>
+                            </span>
+                            {checked && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  <div className="space-y-2.5 border-t border-[var(--border-soft)] pt-4">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-3 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
+                      <span>Do bumps fade or move within 24 hours?</span>
+                      <input
+                        type="checkbox"
+                        name="bumps_fade_within_24h"
+                        checked={context.bumps_fade_within_24h}
+                        onChange={(e) => {
+                          markAnswered('symptoms');
+                          onChange({ ...context, bumps_fade_within_24h: e.target.checked });
+                        }}
+                        {...({ switch: '' } as Record<string, string>)}
+                      />
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-3 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
+                      <span>Is itching noticeably worse at night?</span>
+                      <input
+                        type="checkbox"
+                        name="itch_worse_at_night"
+                        checked={context.itch_worse_at_night}
+                        onChange={(e) => {
+                          markAnswered('symptoms');
+                          onChange({ ...context, itch_worse_at_night: e.target.checked });
+                        }}
+                        {...({ switch: '' } as Record<string, string>)}
+                      />
+                    </label>
                   </div>
-                </fieldset>
+                </div>
               )}
 
-              {/* Card 4: Key Changes + ABCDE */}
+              {/* Card 4: Key Changes + Symmetry + ABCDE */}
               {currentCard.id === 'changes' && (
-                <fieldset className="mt-5 space-y-3">
-                  <legend className="visually-hidden">Key Changes</legend>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-4 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
-                    <span>Spreading or growing noticeably?</span>
-                    <input
-                      type="checkbox"
-                      name="spreading"
-                      checked={context.spreading}
-                      onChange={(e) => {
-                        markAnswered('changes');
-                        onChange({ ...context, spreading: e.target.checked });
-                      }}
-                      {...({ switch: '' } as Record<string, string>)}
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-4 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
-                    <span>New or changing dark spot / mole?</span>
-                    <input
-                      type="checkbox"
-                      name="is_new_or_changing_spot"
-                      checked={context.is_new_or_changing_spot}
-                      onChange={(e) => {
-                        markAnswered('changes');
-                        onChange({
-                          ...context,
-                          is_new_or_changing_spot: e.target.checked,
-                          abcde_flags: e.target.checked ? context.abcde_flags : [],
-                        });
-                      }}
-                      {...({ switch: '' } as Record<string, string>)}
-                    />
-                  </label>
+                <div className="mt-5 space-y-4">
+                  <fieldset className="space-y-3">
+                    <legend className="visually-hidden">Key Changes</legend>
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-4 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
+                      <span>Spreading or growing noticeably?</span>
+                      <input
+                        type="checkbox"
+                        name="spreading"
+                        checked={context.spreading}
+                        onChange={(e) => {
+                          markAnswered('changes');
+                          onChange({ ...context, spreading: e.target.checked });
+                        }}
+                        {...({ switch: '' } as Record<string, string>)}
+                      />
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-4 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--surface-muted)]">
+                      <span>New or changing dark spot / mole?</span>
+                      <input
+                        type="checkbox"
+                        name="is_new_or_changing_spot"
+                        checked={context.is_new_or_changing_spot}
+                        onChange={(e) => {
+                          markAnswered('changes');
+                          onChange({
+                            ...context,
+                            is_new_or_changing_spot: e.target.checked,
+                            abcde_flags: e.target.checked ? context.abcde_flags : [],
+                          });
+                        }}
+                        {...({ switch: '' } as Record<string, string>)}
+                      />
+                    </label>
+                  </fieldset>
+
+                  <fieldset className="border-t border-[var(--border-soft)] pt-4">
+                    <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+                      One side or both sides? (Optional)
+                    </legend>
+                    <div className="grid grid-cols-3 gap-2">
+                      {LATERALITY_OPTIONS.map((opt) => {
+                        const checked = context.laterality === opt.value;
+                        return (
+                          <label
+                            key={opt.value}
+                            className={`dc-quiz-tile flex cursor-pointer items-center justify-center rounded-md border px-3 py-2.5 text-center text-xs font-medium transition sm:text-sm ${
+                              checked
+                                ? 'border-[var(--chip-active-bg)] bg-[var(--chip-active-bg)] text-[var(--chip-active-ink)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:bg-[var(--surface-muted)]'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="laterality"
+                              value={opt.value}
+                              checked={checked}
+                              onChange={() => {
+                                markAnswered('changes');
+                                onChange({ ...context, laterality: opt.value });
+                              }}
+                              className="sr-only"
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
 
                   {context.is_new_or_changing_spot && (
                     <div className="dc-alert-warn rounded-md p-4">
@@ -774,7 +842,7 @@ export function ContextChipsStep({
                       </div>
                     </div>
                   )}
-                </fieldset>
+                </div>
               )}
 
               {/* Card 5: Age Band */}

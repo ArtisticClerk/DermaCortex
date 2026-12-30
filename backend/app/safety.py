@@ -37,6 +37,12 @@ MIN_URGENT_RETENTION_SCORE = 0.20
 HIGH_OVERLAP_DIFFERENTIAL_PAIRS: tuple[frozenset[str], ...] = (
     frozenset({"psoriasis", "eczema_atopic_dermatitis"}),
     frozenset({"tinea_fungal_ringworm", "eczema_atopic_dermatitis"}),
+    frozenset({"tinea_fungal_ringworm", "psoriasis"}),
+    frozenset({"acne_vulgaris", "folliculitis"}),
+    frozenset({"contact_dermatitis", "eczema_atopic_dermatitis"}),
+    frozenset({"pityriasis_versicolor", "hyperpigmentation_melasma"}),
+    frozenset({"urticaria_hives", "insect_bite_papular_urticaria"}),
+    frozenset({"xerosis_dry_skin", "eczema_atopic_dermatitis"}),
 )
 OVERLAP_PAIR_MAX_GAP = 0.30
 OVERLAP_PAIR_MIN_SCORE = 0.22

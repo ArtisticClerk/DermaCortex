@@ -42,7 +42,9 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Can follow skin contact with soaps, detergents, fragrances, metals, or plants; "
             "tracking recent exposures helps a clinician pinpoint triggers."
         ),
-        typical_visual_cues="localized patch, streak, or bumps matching an exposed skin area",
+        typical_visual_cues=(
+            "localized patch, streak, or geometric sharp border matching an exposed skin area"
+        ),
     ),
     ConditionCategory(
         category_id="pityriasis_versicolor",
@@ -51,7 +53,10 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "A common yeast-associated superficial pattern in humid weather that often causes "
             "patchy lightening or darkening on the chest, back, neck, or upper arms."
         ),
-        typical_visual_cues="multiple flat hypopigmented or hyperpigmented macules with fine scale",
+        typical_visual_cues=(
+            "multiple flat light/brown macules with fine branny scale (unlike non-scaly "
+            "chalk-white vitiligo)"
+        ),
     ),
     ConditionCategory(
         category_id="tinea_fungal_ringworm",
@@ -78,7 +83,9 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Commonly linked to clogged pores and oil-gland inflammation; "
             "gentle cleansing and dermatologist guidance help avoid scarring or dark marks."
         ),
-        typical_visual_cues="clustered papules, pustules, blackheads, or whiteheads",
+        typical_visual_cues=(
+            "polymorphic mix of blackheads/whiteheads (comedones), papules, or pustules"
+        ),
     ),
     ConditionCategory(
         category_id="folliculitis",
@@ -87,7 +94,9 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Small bumps centered around hair follicles are often triggered by sweat, friction, "
             "or shaving; spreading warmth, pus, or fever warrants prompt medical review."
         ),
-        typical_visual_cues="uniform small bumps or tiny pustules centered on hair follicles",
+        typical_visual_cues=(
+            "monomorphic uniform small bumps or tiny pustules centered on hair follicles without comedones"
+        ),
     ),
     ConditionCategory(
         category_id="urticaria_hives",
@@ -96,7 +105,9 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Raised, itchy welts that often shift location or fade within 24 hours; "
             "seek urgent care immediately if paired with lip/eye swelling or breathing trouble."
         ),
-        typical_visual_cues="smooth raised wheals with variable size and border",
+        typical_visual_cues=(
+            "smooth transient raised wheals that shift or fade within 24 hours"
+        ),
     ),
     ConditionCategory(
         category_id="eczema_atopic_dermatitis",
@@ -117,7 +128,9 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Discrete itchy bumps on exposed limbs often follow insect bites; "
             "avoiding scratching lowers the risk of secondary infection and lasting dark marks."
         ),
-        typical_visual_cues="isolated or grouped small raised bumps, occasionally with a central point",
+        typical_visual_cues=(
+            "fixed isolated or grouped small raised bumps lasting days, occasionally with a central point"
+        ),
     ),
     ConditionCategory(
         category_id="hyperpigmentation_melasma",
@@ -126,7 +139,10 @@ TAXONOMY_ITEMS: tuple[ConditionCategory, ...] = (
             "Excess pigment can follow prior irritation, sun exposure, or hormonal shifts; "
             "daily sun protection and clinician-guided evaluation are common starting points."
         ),
-        typical_visual_cues="flat brownish or grayish patches with no prominent scaling or crust",
+        typical_visual_cues=(
+            "symmetric flat brownish or grayish sun-exposed patches with zero scaling "
+            "(not a solitary evolving dark spot)"
+        ),
     ),
     ConditionCategory(
         category_id="psoriasis",

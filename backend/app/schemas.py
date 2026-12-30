@@ -83,6 +83,7 @@ HistoryTrait = Literal[
     "psoriasis_history",
     "unsure",
 ]
+LateralityChip = Literal["unilateral", "bilateral", "unsure"]
 AbcdeFlag = Literal[
     "asymmetry",
     "border_irregular",
@@ -203,6 +204,9 @@ class UserContext(StrictModel):
     exposures: list[ExposureChip] = Field(default_factory=list, max_length=7)
     other_affected_sites: list[OtherSitesChip] = Field(default_factory=list, max_length=4)
     personal_or_family_history: list[HistoryTrait] = Field(default_factory=list, max_length=3)
+    bumps_fade_within_24h: bool = False
+    itch_worse_at_night: bool = False
+    laterality: LateralityChip = "unsure"
     abcde_flags: list[AbcdeFlag] = Field(default_factory=list, max_length=5)
     free_text_note: str = Field(default="", max_length=280)
     consent_accepted: bool = True

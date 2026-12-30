@@ -49,6 +49,15 @@ export function formatDoctorSummary(result: SkinTriageResult, context: UserConte
         .join(', ')}`,
     );
   }
+  if (context.laterality !== 'unsure') {
+    lines.push(`Side symmetry: ${context.laterality}`);
+  }
+  if (context.bumps_fade_within_24h) {
+    lines.push('Transient bumps (<24 h): Yes');
+  }
+  if (context.itch_worse_at_night) {
+    lines.push('Itching worse at night: Yes');
+  }
   if (context.abcde_flags.length > 0) {
     lines.push(
       `ABCDE notes: ${context.abcde_flags.map((f) => f.replace(/_/g, ' ')).join(', ')}`,

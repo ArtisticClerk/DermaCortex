@@ -75,6 +75,8 @@ export type OtherSitesChip =
 
 export type HistoryTrait = 'atopy_eczema_allergies' | 'psoriasis_history' | 'unsure';
 
+export type LateralityChip = 'unilateral' | 'bilateral' | 'unsure';
+
 export type AbcdeFlag =
   | 'asymmetry'
   | 'border_irregular'
@@ -94,6 +96,9 @@ export interface UserContext {
   exposures: ExposureChip[];
   other_affected_sites: OtherSitesChip[];
   personal_or_family_history: HistoryTrait[];
+  bumps_fade_within_24h: boolean;
+  itch_worse_at_night: boolean;
+  laterality: LateralityChip;
   abcde_flags: AbcdeFlag[];
   free_text_note: string;
   consent_accepted: boolean;
@@ -261,6 +266,12 @@ export const OTHER_SITES_OPTIONS: { value: OtherSitesChip; label: string }[] = [
 export const HISTORY_TRAIT_OPTIONS: { value: HistoryTrait; label: string }[] = [
   { value: 'atopy_eczema_allergies', label: 'Eczema / asthma / allergies' },
   { value: 'psoriasis_history', label: 'Psoriasis (self or family)' },
+  { value: 'unsure', label: 'Not sure' },
+];
+
+export const LATERALITY_OPTIONS: { value: LateralityChip; label: string }[] = [
+  { value: 'unilateral', label: 'One side only' },
+  { value: 'bilateral', label: 'Both sides' },
   { value: 'unsure', label: 'Not sure' },
 ];
 
