@@ -51,9 +51,11 @@ class OpenBSPMessageRecord(BaseModel):
 
     id: str = ""
     organization_id: str = ""
+    organization_address: str = ""
+    conversation_address: str = ""
     contact_id: str = ""
     conversation_id: str = ""
-    direction: Literal["inbound", "outbound"] | str = "inbound"
+    direction: Literal["inbound", "outbound", "incoming", "outgoing"] | str = "inbound"
     message_type: str = Field(default="text", alias="type")
     text: str = ""
     button_id: str = ""
@@ -64,16 +66,23 @@ class OpenBSPMessageRecord(BaseModel):
 
 
 class OpenBSPWebhookPayload(BaseModel):
-    """Accepts either a Supabase DB trigger wrapper (`{type, table, record}`) or flat message."""
+    """Accepts OpenBSP (`{id, entity, action, data}`), Supabase trigger (`{type, table, record}`), or flat row."""
 
     model_config = ConfigDict(extra="ignore")
 
+    # OpenBSP webhook envelope (INTEGRATING.md)
+    id: str = ""
+    entity: str = ""
+    action: str = ""
+    data: OpenBSPMessageRecord | None = None
+    # Raw Supabase DB trigger envelope
     event_type: str = Field(default="INSERT", alias="type")
     table: str = "messages"
     record: OpenBSPMessageRecord | None = None
     # Flat fallback fields if caller sends message object directly
-    id: str = ""
     organization_id: str = ""
+    organization_address: str = ""
+    conversation_address: str = ""
     contact_id: str = ""
     conversation_id: str = ""
     direction: str = "inbound"
@@ -84,11 +93,15 @@ class OpenBSPWebhookPayload(BaseModel):
     content: dict[str, Any] = Field(default_factory=dict)
 
     def extract_message(self) -> OpenBSPMessageRecord:
+        if self.data is not None:
+            return self.data
         if self.record is not None:
             return self.record
         return OpenBSPMessageRecord(
             id=self.id,
             organization_id=self.organization_id,
+            organization_address=self.organization_address,
+            conversation_address=self.conversation_address,
             contact_id=self.contact_id,
             conversation_id=self.conversation_id,
             direction=self.direction,
@@ -99,6 +112,14 @@ class OpenBSPWebhookPayload(BaseModel):
             media_mime_type=self.media_mime_type,
             content=self.content,
         )
+
+
+def extract_bearer_or_secret(authorization_header: str, x_openbsp_secret: str) -> str:
+    """Prefer OpenBSP's `Authorization: Bearer <token>`, fallback to `X-OpenBSP-Secret`."""
+    auth = authorization_header.strip()
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return x_openbsp_secret.strip()
 
 
 def verify_webhook_secret(provided: str, expected: str) -> bool:
@@ -290,6 +311,8 @@ class OutboundMessenger(Protocol):
         conversation_id: str,
         contact_id: str,
         payload: dict[str, Any],
+        organization_address: str = "",
+        conversation_address: str = "",
         handoff_recommended: bool = False,
     ) -> None: ...
 
@@ -327,25 +350,34 @@ class OpenBSPHttpClient:
         conversation_id: str,
         contact_id: str,
         payload: dict[str, Any],
+        organization_address: str = "",
+        conversation_address: str = "",
         handoff_recommended: bool = False,
     ) -> None:
         endpoint = f"{self._base_url}/rest/v1/messages"
         row: dict[str, Any] = {
-            "organization_id": organization_id,
-            "conversation_id": conversation_id,
-            "contact_id": contact_id,
-            "direction": "outbound",
-            "type": payload.get("type", "text"),
+            "direction": "outgoing",
             "content": payload,
-            "metadata": {"source": "dermacortex", "handoff_recommended": handoff_recommended},
         }
+        if organization_address:
+            row["organization_address"] = organization_address
+        if conversation_address:
+            row["conversation_address"] = conversation_address
+        if organization_id:
+            row["organization_id"] = organization_id
+        if conversation_id:
+            row["conversation_id"] = conversation_id
+        if contact_id:
+            row["contact_id"] = contact_id
+        if handoff_recommended:
+            row["metadata"] = {"source": "dermacortex", "handoff_recommended": True}
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             resp = await client.post(endpoint, headers=self._auth_headers(), json=row)
             if resp.status_code >= 400:
                 logger.error(
                     "openbsp_send_failed status=%d conversation_id=%s",
                     resp.status_code,
-                    conversation_id,
+                    conversation_id or conversation_address,
                 )
                 resp.raise_for_status()
 
@@ -385,10 +417,10 @@ async def handle_openbsp_event(
 ) -> dict[str, Any]:
     """Process one inbound OpenBSP webhook event cleanly without retaining raw image bytes."""
     msg = event.extract_message()
-    if str(msg.direction).lower() != "inbound":
+    if str(msg.direction).lower() not in {"inbound", "incoming"}:
         return {"status": "ignored", "reason": "non_inbound"}
 
-    session_key = msg.conversation_id or msg.contact_id
+    session_key = msg.conversation_id or msg.conversation_address or msg.contact_id
     if not session_key:
         return {"status": "ignored", "reason": "missing_conversation_or_contact_id"}
 
@@ -400,6 +432,8 @@ async def handle_openbsp_event(
             organization_id=msg.organization_id,
             conversation_id=msg.conversation_id,
             contact_id=msg.contact_id,
+            organization_address=msg.organization_address,
+            conversation_address=msg.conversation_address,
             payload=payload,
             handoff_recommended=handoff,
         )

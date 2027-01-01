@@ -77,6 +77,8 @@ class _FakeMessenger:
         conversation_id: str,
         contact_id: str,
         payload: dict[str, Any],
+        organization_address: str = "",
+        conversation_address: str = "",
         handoff_recommended: bool = False,
     ) -> None:
         self.sent.append(
@@ -84,6 +86,8 @@ class _FakeMessenger:
                 "organization_id": organization_id,
                 "conversation_id": conversation_id,
                 "contact_id": contact_id,
+                "organization_address": organization_address,
+                "conversation_address": conversation_address,
                 "payload": payload,
                 "handoff_recommended": handoff_recommended,
             }
@@ -256,3 +260,32 @@ def test_openbsp_opt_out_and_ttl_clear() -> None:
     s = store.get("k1")
     s.updated_at -= 120
     assert store.active_count() == 0
+
+
+def test_openbsp_native_envelope_and_bearer_auth() -> None:
+    messenger = _FakeMessenger(_sample_jpeg_bytes())
+    client = TestClient(
+        create_app(
+            settings=_openbsp_settings(),
+            openbsp_messenger=messenger,
+        )
+    )
+    resp = client.post(
+        "/api/integrations/openbsp/webhook",
+        headers={"Authorization": "Bearer whsec-test-123"},
+        json={
+            "id": "evt-1",
+            "entity": "messages",
+            "action": "insert",
+            "data": {
+                "organization_address": "883123456",
+                "conversation_address": "919876543210",
+                "direction": "incoming",
+                "content": {"text": "Hello"},
+            },
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.json()["action"] == "requested_consent"
+    assert messenger.sent[-1]["organization_address"] == "883123456"
+    assert messenger.sent[-1]["conversation_address"] == "919876543210"

@@ -25,6 +25,7 @@ from app.openbsp import (
     OpenBSPSessionStore,
     OpenBSPWebhookPayload,
     OutboundMessenger,
+    extract_bearer_or_secret,
     handle_openbsp_event,
     verify_webhook_secret,
 )
@@ -408,7 +409,10 @@ def create_app(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="OpenBSP integration is disabled.",
             )
-        provided_secret = request.headers.get("x-openbsp-secret", "")
+        provided_secret = extract_bearer_or_secret(
+            request.headers.get("authorization", ""),
+            request.headers.get("x-openbsp-secret", ""),
+        )
         if not verify_webhook_secret(provided_secret, cfg.openbsp_webhook_secret):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
