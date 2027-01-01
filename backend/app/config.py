@@ -100,6 +100,13 @@ class Settings:
     anthropic_until_date: str = "2026-12-31"
     vlm_force_provider: str = ""
     hybrid_enabled: bool = True
+    # Optional OpenBSP (open-bsp-api) WhatsApp integration (dormant until OPENBSP_ENABLED=true)
+    openbsp_enabled: bool = False
+    openbsp_base_url: str = ""
+    openbsp_supabase_anon_key: str = ""
+    openbsp_api_key: str = ""
+    openbsp_webhook_secret: str = ""
+    openbsp_session_ttl_seconds: int = 1800
 
 
 def load_settings(*, env_file: Path | None = None) -> Settings:
@@ -232,6 +239,17 @@ def load_settings(*, env_file: Path | None = None) -> Settings:
         anthropic_until_date=os.getenv("ANTHROPIC_UNTIL_DATE", "2026-12-31").strip(),
         vlm_force_provider=os.getenv("VLM_FORCE_PROVIDER", "").strip().lower(),
         hybrid_enabled=_parse_bool(os.getenv("HYBRID_ENABLED", ""), default=True),
+        openbsp_enabled=_parse_bool(os.getenv("OPENBSP_ENABLED", ""), default=False),
+        openbsp_base_url=os.getenv("OPENBSP_BASE_URL", "").strip().rstrip("/"),
+        openbsp_supabase_anon_key=os.getenv("OPENBSP_SUPABASE_ANON_KEY", "").strip(),
+        openbsp_api_key=os.getenv("OPENBSP_API_KEY", "").strip(),
+        openbsp_webhook_secret=os.getenv("OPENBSP_WEBHOOK_SECRET", "").strip(),
+        openbsp_session_ttl_seconds=_parse_int(
+            "OPENBSP_SESSION_TTL_SECONDS",
+            os.getenv("OPENBSP_SESSION_TTL_SECONDS", ""),
+            1800,
+            minimum=60,
+        ),
     )
     return settings
 

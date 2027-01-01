@@ -20,6 +20,14 @@ from pydantic import BaseModel, Field, ValidationError
 from app.config import Settings, is_anthropic_active, is_hybrid_active, load_settings
 from app.hybrid import run_hybrid_triage_pipeline
 from app.image_utils import ImageValidationError, PreparedImage, sanitize_and_prepare_image
+from app.openbsp import (
+    OpenBSPHttpClient,
+    OpenBSPSessionStore,
+    OpenBSPWebhookPayload,
+    OutboundMessenger,
+    handle_openbsp_event,
+    verify_webhook_secret,
+)
 from app.pipeline import run_triage_pipeline
 from app.rate_limit import DailyQuotaGuard, InMemoryRateLimiter, build_rate_limiter
 from app.schemas import SkinTriageResult, UserContext
@@ -93,6 +101,7 @@ def create_app(
     adapter: VLMAdapter | None = None,
     step1_adapter: VLMAdapter | None = None,
     frontend_dist: Path | None = None,
+    openbsp_messenger: OutboundMessenger | None = None,
 ) -> FastAPI:
     cfg = settings or load_settings()
     logging.basicConfig(
@@ -120,6 +129,7 @@ def create_app(
         max_requests=cfg.rate_limit_requests_per_minute,
     )
     daily_quota = DailyQuotaGuard(max_daily_scans=cfg.max_daily_scans)
+    openbsp_sessions = OpenBSPSessionStore(ttl_seconds=cfg.openbsp_session_ttl_seconds)
     dist_dir = frontend_dist if frontend_dist is not None else _resolve_frontend_dist()
 
     app = FastAPI(
@@ -146,7 +156,7 @@ def create_app(
     ) -> Response:
         response = await call_next(request)
         path = request.url.path
-        if path.startswith(("/api/", "/analyze", "/auth/", "/health", "/taxonomy")) or path in {
+        if path.startswith(("/api/", "/analyze", "/auth/", "/health", "/taxonomy", "/integrations/")) or path in {
             "/sw.js",
             "/manifest.webmanifest",
             "/registerSW.js",
@@ -194,6 +204,7 @@ def create_app(
             "access_code_required": bool(cfg.demo_access_code),
             "daily_scans_remaining": daily_quota.remaining(),
             "max_daily_scans": cfg.max_daily_scans,
+            "openbsp_enabled": cfg.openbsp_enabled,
         }
 
     @api.post("/auth/verify")
@@ -386,6 +397,64 @@ def create_app(
             result.meta.total_latency_ms,
         )
         return result
+
+    @api.post("/integrations/openbsp/webhook")
+    async def openbsp_webhook(
+        request: Request,
+        payload: OpenBSPWebhookPayload,
+    ) -> dict[str, object]:
+        if not cfg.openbsp_enabled:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="OpenBSP integration is disabled.",
+            )
+        provided_secret = request.headers.get("x-openbsp-secret", "")
+        if not verify_webhook_secret(provided_secret, cfg.openbsp_webhook_secret):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid OpenBSP webhook secret.",
+            )
+        messenger: OutboundMessenger = openbsp_messenger or OpenBSPHttpClient(
+            base_url=cfg.openbsp_base_url,
+            supabase_anon_key=cfg.openbsp_supabase_anon_key,
+            api_key=cfg.openbsp_api_key,
+        )
+
+        async def _run_triage(prepared: PreparedImage, ctx: UserContext) -> SkinTriageResult:
+            req_id = uuid.uuid4().hex[:12]
+            if (not custom_adapters_injected) and is_hybrid_active(cfg):
+                from app.anthropic_adapter import AnthropicVLMAdapter
+                from app.vlm_adapter import OpenAICompatibleVLMAdapter
+
+                return await run_hybrid_triage_pipeline(
+                    prepared_image=prepared,
+                    context=ctx,
+                    step1_lite=OpenAICompatibleVLMAdapter(
+                        cfg, model_override=cfg.vlm_step1_model or cfg.vlm_model
+                    ),
+                    gemini_primary=OpenAICompatibleVLMAdapter(cfg),
+                    opus_second_opinion=AnthropicVLMAdapter(cfg),
+                    settings=cfg,
+                    request_id=req_id,
+                )
+            active_vlm, active_s1 = _active_adapters()
+            return await run_triage_pipeline(
+                prepared_image=prepared,
+                context=ctx,
+                adapter=active_vlm,
+                step1_adapter=active_s1,
+                settings=cfg,
+                request_id=req_id,
+            )
+
+        return await handle_openbsp_event(
+            event=payload,
+            sessions=openbsp_sessions,
+            messenger=messenger,
+            run_triage=_run_triage,
+            max_upload_bytes=cfg.max_upload_bytes,
+            consume_daily_quota=daily_quota.try_consume,
+        )
 
     # Mount API at both root (split frontend/backend deploy) and /api (single-origin PWA deploy)
     app.include_router(api)
